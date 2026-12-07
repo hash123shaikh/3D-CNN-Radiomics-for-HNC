@@ -1,0 +1,16 @@
+task,model,predictors,events,epv
+DM,Clinical,16,27,1.6875
+DM,Clinical + volume,17,27,1.588235294117647
+DM,3D CNN,1,27,27.0
+DM,Proposed (3D CNN + CT-FM + clinical),25,27,1.08
+DM,Stage + HPV + volume,12,27,2.25
+LR,Clinical,16,30,1.875
+LR,Clinical + volume,17,30,1.7647058823529411
+LR,3D CNN,1,30,30.0
+LR,Proposed (3D CNN + CT-FM + clinical),25,30,1.2
+LR,Stage + HPV + volume,12,30,2.5
+OS,Clinical,16,44,2.75
+OS,Clinical + volume,17,44,2.588235294117647
+OS,3D CNN,1,44,44.0
+OS,Proposed (3D CNN + CT-FM + clinical),25,44,1.76
+OS,Stage + HPV + volume,12,44,3.6666666666666665

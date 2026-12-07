@@ -89,7 +89,7 @@ for ax, (t, tl), tg in zip(axs, TASKS, 'abc'):
         x = d[d.g == g]
         if len(x): KaplanMeierFitter().fit(x.t, x.e, label=f'{nm} ({int(x.e.sum())}/{len(x)})').plot_survival_function(ax=ax, ci_show=False, color=c, lw=1.1)
     pv = multivariate_logrank_test(d.t, d.g, d.e).p_value; km_rows.append(dict(task=t, logrank_p=pv, canada_cut_low=cuts_can[0], canada_cut_high=cuts_can[1], n_low_canada_cuts=gc[0], n_mid_canada_cuts=gc[1], n_high_canada_cuts=gc[2]))
-    ax.set_xlim(0, 60); ax.set_xlabel('Months'); ax.set_ylabel('Event-free' if tg == 'a' else ''); ax.set_title(f'{tl}\nlog-rank P = {pv:.2g}', fontsize=7.5)
+    ax.set_xlim(0, 60); ax.set_xlabel('Months'); ax.set_ylabel('Event-free' if tg == 'a' else ''); ax.set_title(tl, fontsize=7.5)
     ax.legend(frameon=False, fontsize=5.6, loc='lower left'); tag(ax, tg)
 pd.DataFrame(km_rows).to_csv(W / 'fusion_km.csv', index=False)
 plt.savefig(O / 'P2_Fig5_km.png', dpi=300, bbox_inches='tight'); plt.close()

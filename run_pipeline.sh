@@ -37,5 +37,7 @@ python cox_sensitivity.py             # 20c time-to-event sensitivity analysis (
 python round3_checks.py              # 20d seed/fold variability, matched-input contrast, crop truncation, nodal-contour subgroups
 python round4_checks.py              # 20e simple baselines, CT-FM sensitivity, time-dependent AUC, leave-events-out
 python acquisition_params.py          # 20f CT acquisition parameters by centre (DICOM headers)
+python round5_checks.py             # 20g training-inclusive CIs, censoring, competing risk, events per variable
+python round5_loco.py               # 20h leave-one-centre-out validation (needs the loco networks from train_fixed_epoch.sh)
 python fusion_figures.py; python fig_architecture.py
 python figures.py; python ms_figures.py; python ms_figures2.py
