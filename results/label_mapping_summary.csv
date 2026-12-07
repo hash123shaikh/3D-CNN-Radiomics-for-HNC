@@ -1,0 +1,5 @@
+centre,patients,primary_names,primary_distinct,nodal_patients,nodal_names,nodal_distinct
+CHUM,65,GTV (62); GTV et GG (1); GTV n (1); GTV 70 (1),4,33,GTV GG (32); GTV gg (1),2
+CHUS,101,GTV1 (39); GTV (29); GTVp (9); GTVt (5); GTV2 (3); GTV Primaire (2),20,34,GTV2 (9); GTV1 (8); GTVgg (4); GTVn (4); GTV3 (3); GTVggG (2),25
+HGJ,91,GTV (49); GTV_67.5gy (22); GTV_70Gy (3); GTV-P (3); GTV1 (2); GTV 67 (2),14,11,GTV (2); GTV-G (1); GTV-N (1); NODAL GTV (1); gtv-n (1); GTV NODE (1),10
+HMR,41,GTV primaire (28); GTVt (5); GTV (5); GTV p (1); GTV Primaire 70 (1); GTV T irm (1),6,32,GTV ggs (19); GTVn (5); GTV GGS (3); GTV ggs 70 (1); GTV (1); GTV gg (1),8

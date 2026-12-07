@@ -27,4 +27,7 @@ python revision_checks2.py             # 14  shape-based audit of the released i
 python released_interventions.py       # 16  edits of the released images, placebo in Canada, the seven events
 python matrix2x2.py                    # 15  train x test tumour-definition matrix (GPU)
 python matrix_analysis.py
+python rebuild_faithful.py             # 17  faithful rebuild with the released preprocessing code; validation and contrast
+python oof_edits.py                    # 18  controlled edits on held-out folds (GPU)
+python released_interventions2.py      # 19  erasure margins, tip/area controls, placebo by centre, interaction, audit sweep, C-index
 python figures.py; python ms_figures.py; python ms_figures2.py

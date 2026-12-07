@@ -59,42 +59,49 @@ ax.legend(frameon=False, fontsize=6.5, loc='upper left'); ax.set_title('Released
 plt.savefig(O / 'Fig1.png', dpi=300, bbox_inches='tight'); plt.close()
 
 # ================================================================ Figure 2: what the published model does
-P = pd.read_csv(W / 'ri_paired.csv'); E = pd.read_csv(W / 'ri_dm_events.csv')
+P2 = pd.read_csv(W / 'ri2_paired.csv'); OE = pd.read_csv(W / 'oof_edits.csv'); E = pd.read_csv(W / 'ri_dm_events.csv')
+from rebuild_faithful import build_faithful, score as fscore
+hn_ids = [p for p in T.index[T.dataset == 'MAASTRO']]
+inc = [p for p in hn_ids if T.at[p, 'DM_incl']]; yy = T.loc[inc, 'DM_label'].values
+for k, which in [('pct_faithful_primary', 'primary'), ('pct_faithful_all', 'all')]:
+    s_ = fscore([build_faithful(p, which, 1) for p in inc], 'DM'); s_ = pd.Series(s_, index=inc)
+    E[k] = [100 * (s_[[p for p, l in zip(inc, yy) if l == 0]] < s_[p]).mean() for p in E.patient_id]
+E.to_csv(W / 'ri2_dm_events.csv', index=False)
 fig = plt.figure(figsize=(7.2, 6.4)); gs = fig.add_gridspec(2, 2, hspace=.55, wspace=.42)
-# a: node removal on released images
-ax = fig.add_subplot(gs[0, 0]); tag(ax, 'a')
-for i, t in enumerate(['DM', 'OS', 'LR']):
-    r = P[(P.analysis == 'HN1 released image edit') & (P.task == t)].set_index('input')
-    ref = r.auc_ref.iloc[0]; vals = [ref, r.at['area_control', 'auc'], r.at['nodes_removed', 'auc']]
-    ax.bar(np.arange(3) * .27 + i, vals, .25, color=[C[t]] * 3, alpha=1)
-    for j, a_ in enumerate([1, .55, .3]): ax.patches[-3 + j].set_alpha(a_)
-    for j, v in enumerate(vals): ax.text(i + j * .27, v + .015, f'{v:.2f}', ha='center', fontsize=6)
-ax.set_xticks(np.arange(3) + .27); ax.set_xticklabels(['DM', 'OS', 'LR']); ax.set_ylim(.3, 1.0); ax.axhline(.5, color=GREY, ls='--', lw=.7)
-ax.set_ylabel('External AUC (HN1), released weights'); ax.set_title('Edits of the released HN1 images', fontsize=8)
 from matplotlib.patches import Patch
-ax.legend(handles=[Patch(color='k', alpha=a_, label=l) for a_, l in [(1, 'intact'), (.55, 'area removed from primary'), (.3, 'nodes removed')]], frameon=False, fontsize=6.3, loc='upper right')
-# b: placebo - adding nodes, Canada vs HN1
+ax = fig.add_subplot(gs[0, 0]); tag(ax, 'a')
+arms = [('intact', 1), ('area_control', .6), ('spread_control', .42), ('nodes_d2', .25)]
+for i, t in enumerate(['DM', 'OS', 'LR']):
+    r = P2[(P2.analysis == 'HN1 released image') & (P2.task == t)].set_index('input')
+    vals = [r.auc_ref.iloc[0]] + [r.at[k, 'auc'] for k, _ in arms[1:]]
+    for j, (v, (_, al)) in enumerate(zip(vals, arms)):
+        ax.bar(i + j * .2, v, .18, color=C[t], alpha=al)
+        if t == 'DM': ax.text(i + j * .2, v + .012, f'{v:.2f}', ha='center', fontsize=5.5)
+ax.set_xticks(np.arange(3) + .3); ax.set_xticklabels(['DM', 'OS', 'LR']); ax.set_ylim(.3, 1.02); ax.axhline(.5, color=GREY, ls='--', lw=.7)
+ax.set_ylabel('External AUC (HN1), released weights'); ax.set_title('Edits of the released HN1 images', fontsize=8)
+ax.legend(handles=[Patch(color='k', alpha=a_, label=l) for a_, l in [(1, 'intact'), (.6, 'same area, primary boundary'),
+          (.42, 'tip of primary removed'), (.25, 'nodes erased')]], frameon=False, fontsize=5.8, loc='upper right')
 ax = fig.add_subplot(gs[0, 1]); tag(ax, 'b')
 for i, t in enumerate(['DM', 'OS', 'LR']):
-    for j, (coh, col) in enumerate([('Canada rebuilt: all GTVs vs primary', GREY), ('HN1 rebuilt: all GTVs vs primary', C[t])]):
-        r = P[(P.analysis == coh) & (P.task == t)].iloc[0]; x = i + (j - .5) * .32
-        ax.errorbar(x, r.delta, yerr=[[r.delta - r.lo], [r.hi - r.delta]], fmt='o', color=col, ms=4, capsize=2, lw=.9)
+    for j, (coh, col) in enumerate([('Canada', GREY), ('HMR+CHUM', '#555555'), ('HN1', C[t])]):
+        r = P2[(P2.analysis == f'faithful rebuild, add nodes: {coh}') & (P2.task == t)].iloc[0]; x = i + (j - 1) * .25
+        ax.errorbar(x, r.delta, yerr=[[r.delta - r.lo], [r.hi - r.delta]], fmt='o' if j != 1 else 's', color=col, ms=3.8, capsize=2, lw=.9)
 ax.axhline(0, color='k', lw=.6); ax.set_xticks(range(3)); ax.set_xticklabels(['DM', 'OS', 'LR']); ax.set_xlim(-.6, 2.6)
-ax.set_ylabel('ΔAUC from adding nodal tumour'); ax.set_title('Adding nodes: training (grey) vs test cohort', fontsize=8)
-# c: edits, paired ΔAUC, Canada (in sample) vs HN1 (out of sample), DM
+ax.set_ylabel('ΔAUC from adding nodal tumour'); ax.set_title('Adding nodes (faithful rebuild)', fontsize=8)
+ax.scatter([], [], color=GREY, s=10, label='Canada, all centres'); ax.scatter([], [], color='#555555', marker='s', s=10, label='HMR + CHUM')
+ax.scatter([], [], color=C['DM'], s=10, label='HN1'); ax.legend(frameon=False, fontsize=6, loc='upper right')
 ax = fig.add_subplot(gs[1, 0]); tag(ax, 'c')
 ed = ['shuffled', 'silhouette', 'binary', 'sizenorm', 'disc']; lab = ['Texture\nshuffled', 'Silhouette', 'Binary', 'Size\nnormalised', 'Equal-area\ndisc']
-for j, (coh, col) in enumerate([('Canada edit vs released', GREY), ('HN1 edit vs released', C['DM'])]):
-    r = P[(P.analysis == coh) & (P.task == 'DM')].set_index('input').loc[ed]; x = np.arange(5) + (j - .5) * .3
-    ax.errorbar(x, r.delta, yerr=[r.delta - r.lo, r.hi - r.delta], fmt='o', color=col, ms=4, capsize=2, lw=.9,
-                label='Canada (27 events, mostly training data)' if j == 0 else 'HN1 (7 events, external)')
-ax.axhline(0, color='k', lw=.6); ax.set_xticks(range(5)); ax.set_xticklabels(lab, fontsize=6.5); ax.set_ylabel('ΔAUC vs released image (DM)')
-ax.legend(frameon=False, fontsize=6.5, loc='lower left'); ax.set_title('Edits: training data (grey) vs external (blue)', fontsize=8)
-# d: the seven events
+r = OE[OE.task == 'DM'].set_index('edit').loc[ed]
+for j, (k, col, lb) in enumerate([('canada', GREY, 'Canada, held-out folds (27 events)'), ('hn1', C['DM'], 'HN1 (7 events)')]):
+    x = np.arange(5) + (j - .5) * .3
+    ax.errorbar(x, r[f'{k}_delta'], yerr=[r[f'{k}_delta'] - r[f'{k}_lo'], r[f'{k}_hi'] - r[f'{k}_delta']], fmt='o', color=col, ms=4, capsize=2, lw=.9, label=lb)
+ax.axhline(0, color='k', lw=.6); ax.set_xticks(range(5)); ax.set_xticklabels(lab, fontsize=6.5); ax.set_ylabel('ΔAUC vs unedited slice (DM)')
+ax.legend(frameon=False, fontsize=6.3, loc='upper left'); ax.set_title('Edits on held-out patients (retrained models)', fontsize=8)
 ax = fig.add_subplot(gs[1, 1]); tag(ax, 'd')
-cols = [('pct_released', 'Released'), ('pct_area_control', 'Area\ncontrol'), ('pct_nodes_removed', 'Nodes\nremoved'), ('pct_rebuilt_all', 'Rebuilt\nall GTVs'), ('pct_rebuilt_primary', 'Rebuilt\nprimary')]
-for _, r in E.iterrows():
-    v = [r[c] for c, _ in cols]; ax.plot(range(5), v, '-o', ms=3, lw=.8, alpha=.85)
+cols = [('pct_released', 'Released'), ('pct_area_control', 'Area\ncontrol'), ('pct_nodes_removed', 'Nodes\nerased'), ('pct_faithful_all', 'Rebuilt\nall GTVs'), ('pct_faithful_primary', 'Rebuilt\nprimary')]
+for _, r_ in E.iterrows():
+    ax.plot(range(5), [r_[c] for c, _ in cols], '-o', ms=3, lw=.8, alpha=.85)
 ax.axhline(50, color=GREY, ls='--', lw=.7); ax.set_xticks(range(5)); ax.set_xticklabels([l for _, l in cols], fontsize=6.5)
 ax.set_ylabel('Percentile among non-events'); ax.set_ylim(0, 103); ax.set_xlim(-.3, 4.3)
 ax.set_title('The seven HN1 distant metastases', fontsize=8)

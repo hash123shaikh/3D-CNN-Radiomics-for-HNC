@@ -1,0 +1,11 @@
+threshold,cohort,n,closer_to_all
+0.02,HN1,59,59
+0.02,Canada,80,1
+0.05,HN1,57,57
+0.05,Canada,75,1
+0.1,HN1,53,53
+0.1,Canada,70,1
+0.2,HN1,40,40
+0.2,Canada,62,1
+0.3,HN1,34,34
+0.3,Canada,54,1

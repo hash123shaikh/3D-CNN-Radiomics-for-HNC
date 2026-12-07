@@ -64,6 +64,9 @@ A CUDA GPU is needed for network training and the foundation-model features. Eac
 | 13–14 | `revision_checks.py`, `revision_checks2.py` | rebuild validation, minimum detectable difference, all geometric measures, MIL diagnostics, shape-based audit |
 | 15 | `matrix2x2.py`, `matrix_analysis.py` | train × test tumour-definition matrix with retrained networks |
 | 16 | `released_interventions.py` | nodes erased from the released images, area-matched control, placebo in the training cohort, paired edits, the seven events |
+| 17 | `rebuild_faithful.py` | rebuild of the released images following the released preprocessing code |
+| 18 | `oof_edits.py` | controlled edits evaluated on held-out folds and HN1 |
+| 19 | `released_interventions2.py` | erasure margins, area- and tip-matched controls, placebo by centre, interaction tests, audit sweep and null, C-index |
 | – | `figures.py`, `ms_figures.py`, `ms_figures2.py` | figures |
 
 The data-handling package `hncdata/` reads the DICOM data and clinical tables and handles the following:
@@ -80,7 +83,8 @@ The data-handling package `hncdata/` reads the DICOM data and clinical tables an
 - `published_*.csv`, `png_audit.csv`, `rev_audit_shape.csv` and `rev_rebuild_*.csv`: the published-model probes and image audit;
 - `final_*.csv`: paired comparisons, leave-one-centre-out validation and multiplicity;
 - `rev_*.csv`: the review checks;
-- `matrix2x2_*.csv` and `ri_*.csv`: the train × test matrix and the interventions on the released images;
+- `matrix2x2_*.csv`, `ri_*.csv`, `ri2_*.csv`, `rf_*.csv` and `oof_edits.csv`: the train × test matrix, the interventions on the released images, the faithful rebuild and the held-out edits;
+- `label_mapping_summary.csv`: primary and nodal structure names by centre;
 - `preds.tar.gz`: the per-patient predictions of every run.
 
 `figures/` contains the figures.
