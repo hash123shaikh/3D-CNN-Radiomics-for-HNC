@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+work/
+data/*
+!data/Head-Neck-PET-CT/
+data/Head-Neck-PET-CT/*
+!data/Head-Neck-PET-CT/gtv_primary_rois.csv
+external/
+outputs/
+*.npz
+*.npy
+.env

@@ -1,0 +1,20 @@
+# Python 3.10. Install PyTorch matching your CUDA version first (the study used torch 2.3.1 + CUDA 11.8).
+torch==2.3.1
+monai==1.3.2
+numpy==1.26.4
+pandas==2.2.2
+scipy==1.13.1
+scikit-learn==1.5.1
+scikit-image==0.25.2
+statsmodels==0.14.2
+lifelines==0.29.0
+pydicom==2.4.4
+SimpleITK==2.3.1
+joblib
+matplotlib==3.9.2
+pillow
+openpyxl==3.1.5
+transformers==4.44.2
+huggingface_hub==0.24.6
+# CT-FM feature extractor (install without dependencies to keep the torch version):
+#   pip install --no-deps lighter-zoo==0.1.3

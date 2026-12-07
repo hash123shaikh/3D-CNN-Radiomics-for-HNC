@@ -1,0 +1,27 @@
+#!/bin/bash
+# Full pipeline, in order. Each step reads and writes ./work. GPU steps: run_all.sh, fm_features.py, occlusion3d.py.
+set -e
+cd "$(dirname "$0")/code"
+python prep3d.py --n_jobs 8            # 1   raw DICOM -> 1 mm CT + primary/nodal label map (work/vol)
+python build_table.py                  # 2   endpoints, clinical variables, Mateus splits (work/table.csv)
+python inputs.py --n_jobs 12           # 3   2D/3D/bag model inputs + geometry.csv
+python inputs_union2d.py               # 3b  largest slice of all GTVs
+bash run_all.sh                        # 4   train all networks (work/preds)
+python baselines.py                    # 5   volume, geometry and clinical baselines
+python fm_features.py ctfm             # 7   CT-FM embeddings
+python fm_features.py dino             # 7   DINOv2 embeddings
+python fm_models.py                    # 8   foundation-model probes
+python evaluate.py                     # 6   external evaluation -> work/results.csv
+python geometry2.py                    # 9   convention-independent geometry of all GTVs
+python audit_released.py               # 9b  area/volume audit of the released preprocessed data
+python extent_analysis.py              #     extent models, risk groups, decision curves
+python extent_robust.py
+python lr_dissect.py                   #     locoregional recurrence dissection
+python published_cnn.py                # 10  probes of the published CNN (needs external/hn_cnn)
+python published_nodes.py              #     published CNN on rebuilt HN1 slices
+python published_explain.py
+python occlusion3d.py                  # 11  occlusion of the 3D whole-disease network
+python final_checks.py                 # 12  paired comparison, leave-one-centre-out, multiplicity
+python revision_checks.py              # 13  rebuild validation, minimum detectable difference, all geometry, MIL
+python revision_checks2.py             # 14  shape-based audit of the released images
+python figures.py; python ms_figures.py
