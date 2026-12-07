@@ -2,7 +2,8 @@
 Checks added in revision 5.
   A. Confidence intervals that include training variability: two-level bootstrap that resamples HN1 patients and,
      for each CV fold, the three training seeds (with replacement); CNN score formed as in fusion_model.cnn_feature.
-     Also paired differences between CNN variants under the same scheme.
+     Also paired differences between CNN variants under the same scheme. Scores are oriented as in Table 2
+     (sign of the development out-of-fold association, as a single-feature logistic model would orient them).
   B. Minimal detectable difference (80% power, two-sided alpha 0.05) of each ablation contrast: 2.8 x bootstrap SE.
   C. Early-censored patients: predicted risk and nodal stage of HN1 patients excluded from the binary analyses
      against those included; bootstrap CI of the IPCW time-dependent AUC.
@@ -37,6 +38,11 @@ for t in ['DM', 'LR', 'OS']:
             A = pd.concat(arr, axis=1); va = P.part == 'val'
             m = A.mean(1); mu, sd = m[va].mean(), m[va].std()
             Z[name][k] = ((A.loc[inc].values - mu) / sd).T          # standardised with the fold's (3-seed) statistics
+            oof_k = ((m[va] - mu) / sd); Z[name].setdefault('oof', []).append(oof_k)
+        # orient the score as the single-feature logistic model of Table 2 does: sign of the development out-of-fold association
+        o = pd.concat(Z[name].pop('oof')); di = [p for p in o.index if T.at[p, f'{t}_incl']]
+        if fauc(T.loc[di, f'{t}_label'].values, o[di].values) < 0.5:
+            for k in range(1, 6): Z[name][k] = -Z[name][k]
     base = {n: np.mean([Z[n][k].mean(0) for k in range(1, 6)], 0) for n in VAR}
     boot = {n: [] for n in VAR}
     for b in range(NB):

@@ -1,4 +1,4 @@
 Published single-slice CNN was tested on images with nodal tumour that its training images lacked
-Nodal tumour raised CNN distant-metastasis AUC from 0.61 to 0.78; masks alone reached 0.87
+No image-based model significantly improved on clinical variables plus whole-disease volume
+Masks-only network reached 0.87 externally but 0.62 leave-one-centre-out, implicating contouring
 Frozen CT foundation-model features did not significantly improve a task-specific 3D CNN
-No image-based model improved on clinical variables plus whole-disease volume on external test
