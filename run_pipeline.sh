@@ -33,5 +33,6 @@ python released_interventions2.py      # 19  erasure margins, tip/area controls,
 bash train_fixed_epoch.sh              # 20a fixed-epoch 3D/2D networks, 3 seeds (GPU)
 python fusion_model.py                 # 20  proposed model: 3D CNN + CT-FM + clinical fusion; comparators, ablations, Holm
 python occlusion_fixed.py              # 20b occlusion with the same 15 networks per endpoint (GPU)
+python cox_sensitivity.py             # 20c time-to-event sensitivity analysis (penalised Cox, C-index)
 python fusion_figures.py; python fig_architecture.py
 python figures.py; python ms_figures.py; python ms_figures2.py

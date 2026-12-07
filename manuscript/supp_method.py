@@ -29,6 +29,23 @@ def cindex_table():
     return rows
 
 
+def ablation_table():
+    A = pd.read_csv(W / 'fusion_ablation_contrasts.csv')
+    rows = [['Endpoint', 'Model', 'Compared with', 'Difference in AUC (95% CI)', 'P']]
+    for _, r in A.iterrows():
+        rows.append([r.task, NAME.get(r.model, r.model), NAME.get(r.versus, r.versus), f'{r.d:+.2f} ({r.lo:+.2f} to {r.hi:+.2f})', f'{r.p:.2g}'])
+    return rows
+
+
+def cox_table():
+    C = pd.read_csv(W / 'cox_sensitivity.csv')
+    rows = [['Endpoint', 'Model', 'C-index (95% CI)', 'Difference vs clinical + volume (95% CI)', 'Events / n']]
+    for _, r in C.iterrows():
+        rows.append([r.task, NAME.get(r.model, r.model), f'{r.cindex:.2f} ({r.lo:.2f}–{r.hi:.2f})',
+                     '–' if r.model == 'Clinical + volume' else f'{r.d_vs_clinvol:+.2f} ({r.d_lo:+.2f} to {r.d_hi:+.2f})', f'{int(r.events)} / {int(r.n)}'])
+    return rows
+
+
 def km_table():
     K = pd.read_csv(W / 'fusion_km.csv')
     rows = [['Endpoint', 'Log-rank P (HN1 tertiles)', 'Cut-points fixed in development (predicted risk)', 'HN1 patients per group with development cut-points (low / intermediate / high)']]
@@ -125,7 +142,7 @@ TRIPOD = [
     ('20c', 'Comparison of development and evaluation data', 'Yes', 'Table 1'),
     ('21', 'Participants and events in each analysis', 'Yes', 'Data and endpoints; Table S1'),
     ('22', 'Full model specification', 'Yes', 'Methods; Table S4; code repository with trained weights'),
-    ('23a', 'Performance with confidence intervals', 'Yes', 'Table 2; Figs. 2–5; Tables S1, S2 and S6'),
+    ('23a', 'Performance with confidence intervals', 'Yes', 'Table 2; Figs. 2–5; Tables S1, S2 and S6–S8'),
     ('23b', 'Heterogeneity in performance across clusters', 'Partly', 'Development versus external cohort only'),
     ('24', 'Model updating results', 'n/a', 'No updating performed'),
     ('Discussion', None),
@@ -177,7 +194,7 @@ CLAIM = [
     ('Results', None),
     ('35', 'Numbers of patients included and excluded', 'Yes', 'Statements and Declarations (ethics approval)'),
     ('36', 'Characteristics of cases in each partition', 'Yes', 'Table 1'),
-    ('37', 'Performance metrics with statistical uncertainty', 'Yes', 'Table 2; Figs. 2–6; Tables S1–S3 and S6'),
+    ('37', 'Performance metrics with statistical uncertainty', 'Yes', 'Table 2; Figs. 2–6; Tables S1–S3 and S6–S8'),
     ('38', 'Estimates of diagnostic performance', 'Partly', 'Risk groups (Fig. 6); no sensitivity or specificity at a threshold'),
     ('39', 'Failure analysis of incorrectly classified cases', 'Partly', 'Occlusion; calibration shift'),
     ('Discussion', None),
@@ -214,10 +231,14 @@ def blocks(order):
         ('table', 'Table S5', 'Audit of the released images of the published network: patients in whom nodal tumour changes the largest axial cross-section by more than 10%, and released tumour volumes in patients with separately contoured nodes.', audit_table(), None),
         ('table', 'Table S6', 'Published network (released weights) in HN1: released images with nodes or the same area of primary tumour erased, and slices rebuilt with the released preprocessing code.', erase_table(),
          'Paired differences with 95% bootstrap confidence intervals (4,000 resamples).'),
+        ('table', 'Table S7', 'Paired external AUC differences in HN1 that isolate one design choice each (descriptive; not adjusted for multiplicity).', ablation_table(),
+         'Differences with 95% bootstrap confidence intervals (4,000 resamples) and two-sided bootstrap P values.'),
+        ('table', 'Table S8', "Time-to-event sensitivity analysis: penalised Cox models fitted on all development patients with follow-up (censored patients kept) and evaluated in HN1 by Harrell's C-index.", cox_table(),
+         'Differences against the Cox clinical model with whole-disease volume, with 95% bootstrap confidence intervals (2,000 resamples).'),
         ('h2', 'Note S1: Reporting guidelines'),
         ('p', f'The study was reported following TRIPOD+AI (Collins et al., 2024) and CLAIM 2024 (Tejani et al., 2024). Of the TRIPOD+AI items, {ct["Yes"]} were reported, '
               f'{ct["Partly"]} partly reported, {ct["No"]} not reported and {ct["n/a"]} not applicable; of the CLAIM 2024 items, {cc["Yes"]}, {cc["Partly"]}, {cc["No"]} and {cc["n/a"]}. '
               'Items not met concern mainly imaging protocol details, contour variability, the absence of a protocol or registration, and fairness.'),
-        ('table', 'Table S7', 'TRIPOD+AI checklist. Reported: Yes, Partly, No or n/a (not applicable).', checklist_rows(TRIPOD), None),
-        ('table', 'Table S8', 'CLAIM 2024 checklist.', checklist_rows(CLAIM), None),
+        ('table', 'Table S9', 'TRIPOD+AI checklist. Reported: Yes, Partly, No or n/a (not applicable).', checklist_rows(TRIPOD), None),
+        ('table', 'Table S10', 'CLAIM 2024 checklist.', checklist_rows(CLAIM), None),
     ]

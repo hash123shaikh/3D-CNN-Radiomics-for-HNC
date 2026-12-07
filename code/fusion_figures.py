@@ -38,11 +38,11 @@ for ax, (t, tl), tg in zip(axs, TASKS, 'abc'):
 plt.savefig(O / 'P2_Fig2_roc.png', dpi=300, bbox_inches='tight'); plt.close()
 
 # ---------------------------------------------------------------- Fig 3: forest plot of external AUC
-order = ['Published CNN (Mateus et al.)', 'Clinical', 'Clinical + volume', '2D CNN (retrained)', '3D CNN, primary only', '3D CNN', 'CT-FM',
-         '3D CNN + CT-FM', 'Clinical + 3D CNN', PROP, 'Proposed + volume']
-lab = ['Published 2D CNN (released)', 'Clinical', 'Clinical + volume', '2D CNN, primary (retrained)', '3D CNN, primary only', '3D CNN, whole disease',
-       'CT-FM', '3D CNN + CT-FM', 'Clinical + 3D CNN', '3D CNN + CT-FM + clinical', '  + whole-disease volume']
-fig, axs = plt.subplots(1, 3, figsize=(7.2, 3.6), sharey=True, gridspec_kw={'wspace': .28})
+order = ['Published CNN (Mateus et al.)', 'Clinical', 'Clinical + volume', '2D CNN (retrained)', '2D CNN, all GTVs', '3D CNN, primary only',
+         '3D CNN, masks only', '3D CNN', 'CT-FM', '3D CNN + CT-FM', 'Clinical + 3D CNN', PROP, 'Proposed + volume']
+lab = ['Published 2D CNN (released)', 'Clinical', 'Clinical + volume', '2D CNN, primary (retrained)', '2D CNN, all GTVs (retrained)', '3D CNN, primary only',
+       '3D CNN, masks only', '3D CNN, whole disease', 'CT-FM', '3D CNN + CT-FM', 'Clinical + 3D CNN', '3D CNN + CT-FM + clinical', '  + whole-disease volume']
+fig, axs = plt.subplots(1, 3, figsize=(7.2, 4.1), sharey=True, gridspec_kw={'wspace': .28})
 for ax, (t, tl), tg in zip(axs, TASKS, 'abc'):
     r = R[R.task == t].set_index('model').loc[order]
     for i, (m, row) in enumerate(r.iterrows()):
