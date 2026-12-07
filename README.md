@@ -67,6 +67,7 @@ A CUDA GPU is needed for network training and the foundation-model features. Eac
 | 17 | `rebuild_faithful.py` | rebuild of the released images following the released preprocessing code |
 | 18 | `oof_edits.py` | controlled edits evaluated on held-out folds and HN1 |
 | 19 | `released_interventions2.py` | erasure margins, area- and tip-matched controls, placebo by centre, interaction tests, audit sweep and null, C-index |
+| 20 | `fusion_model.py`, `fusion_figures.py`, `fig_architecture.py` | method paper: 3D whole-disease CNN + CT-FM + clinical fusion, evaluation and figures (`figures/method_paper/`) |
 | – | `figures.py`, `ms_figures.py`, `ms_figures2.py` | figures |
 
 The data-handling package `hncdata/` reads the DICOM data and clinical tables and handles the following:
@@ -85,6 +86,7 @@ The data-handling package `hncdata/` reads the DICOM data and clinical tables an
 - `rev_*.csv`: the review checks;
 - `matrix2x2_*.csv`, `ri_*.csv`, `ri2_*.csv`, `rf_*.csv` and `oof_edits.csv`: the train × test matrix, the interventions on the released images, the faithful rebuild and the held-out edits;
 - `label_mapping_summary.csv`: primary and nodal structure names by centre;
+- `fusion_*.csv`: internal and external results, scores and risk groups of the fusion model;
 - `preds.tar.gz`: the per-patient predictions of every run.
 
 `figures/` contains the figures.
