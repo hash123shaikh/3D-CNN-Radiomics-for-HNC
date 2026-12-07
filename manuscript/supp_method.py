@@ -140,6 +140,9 @@ def r5_table():
         rows.append([r.task, f'Log volume + {r.model.split(" + ")[1]} vs log volume', 'HN1 AUC; difference (95% CI)', f'{r.auc:.2f}; {r.d_vs_volume:+.2f} ({r.lo:+.2f} to {r.hi:+.2f})'])
     for _, r in pd.read_csv(W / 'r7_cohort_separability.csv').iterrows():
         rows.append(['—', r.features, 'Cross-validated AUC separating HN1 from development', f'{r.auc_hn1_vs_development:.2f}'])
+    DL = pd.read_csv(W / 'r8_delong.csv')
+    for _, r in DL[DL.task == 'DM'].iterrows():
+        rows.append([r.task, NAME.get(r.model, r.model), '95% CI: DeLong (logit scale) vs percentile bootstrap', f'{r.auc:.2f}: {r.delong_lo:.2f}–{r.delong_hi:.2f} vs {r.boot_lo:.2f}–{r.boot_hi:.2f}'])
     for _, r in pd.read_csv(W / 'r7_excluded_dev.csv').iterrows():
         rows.append([r.task, f'Development patients {r.group.lower()} in the binary analysis', 'n; node-positive; T3–T4; median volume, ml; median age; deaths; by centre',
                      f'{int(r.n)}; {r.node_positive:.0%}; {r.t34:.0%}; {r.median_volume_ml:.0f}; {r.median_age:.0f}; {int(r.deaths)}; {r.centres}'])

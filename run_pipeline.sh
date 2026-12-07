@@ -40,5 +40,6 @@ python acquisition_params.py          # 20f CT acquisition parameters by centre 
 python round5_checks.py             # 20g training-inclusive CIs, censoring, competing risk, events per variable
 python round5_loco.py               # 20h leave-one-centre-out validation (needs the loco networks from train_fixed_epoch.sh)
 python round7_checks.py             # 20i node-positive subgroup, information beyond volume, cohort separability, development exclusions
+python round8_checks.py             # 20j per-patient manifest (structures, inclusion, folds) and DeLong intervals
 python fusion_figures.py; python fig_architecture.py
 python figures.py; python ms_figures.py; python ms_figures2.py
