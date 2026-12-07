@@ -35,5 +35,7 @@ python fusion_model.py                 # 20  proposed model: 3D CNN + CT-FM + cl
 python occlusion_fixed.py              # 20b occlusion with the same 15 networks per endpoint (GPU)
 python cox_sensitivity.py             # 20c time-to-event sensitivity analysis (penalised Cox, C-index)
 python round3_checks.py              # 20d seed/fold variability, matched-input contrast, crop truncation, nodal-contour subgroups
+python round4_checks.py              # 20e simple baselines, CT-FM sensitivity, time-dependent AUC, leave-events-out
+python acquisition_params.py          # 20f CT acquisition parameters by centre (DICOM headers)
 python fusion_figures.py; python fig_architecture.py
 python figures.py; python ms_figures.py; python ms_figures2.py

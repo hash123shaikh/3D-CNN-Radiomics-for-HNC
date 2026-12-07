@@ -1,3 +1,4 @@
+import json
 """Supplementary Information of the method paper: detailed results and TRIPOD+AI / CLAIM 2024 checklists."""
 from pathlib import Path
 import pandas as pd
@@ -63,7 +64,7 @@ def robust_table():
 
 
 def flow_table():
-    T = pd.read_csv(W / 'table.csv', index_col=0)
+    T = pd.read_csv(W / 'table.csv', index_col=0); T = T.loc[json.load(open(W / 'inputs' / 'ids.json'))]
     rows = [['Cohort', 'Step', 'Distant metastasis (2 y)', 'Locoregional recurrence (2 y)', 'Overall survival (4 y)']]
     for coh, sel in [('Development (HGJ, CHUS, HMR, CHUM)', T.dataset != 'MAASTRO'), ('External test (HN1)', T.dataset == 'MAASTRO')]:
         D = T[sel]; n = len(D)
@@ -71,6 +72,41 @@ def flow_table():
         rows.append(['', 'Excluded from binary analysis (censored before horizon)'] + [str(int(n - D[f'{e}_incl'].sum())) for e in ['DM', 'LR', 'OS']])
         rows.append(['', 'Evaluable for binary analysis'] + [str(int(D[f'{e}_incl'].sum())) for e in ['DM', 'LR', 'OS']])
         rows.append(['', 'Events within horizon'] + [str(int(D.loc[D[f'{e}_incl'].astype(bool), f'{e}_label'].sum())) for e in ['DM', 'LR', 'OS']])
+    return rows
+
+
+def base_table():
+    B = pd.read_csv(W / 'r4_baselines.csv')
+    rows = [['Endpoint', 'Model', 'External AUC (95% CI)', 'Difference vs clinical + volume (95% CI)']]
+    for _, r in B.iterrows():
+        rows.append([r.task, r.model, f'{r.external_auc:.2f} ({r.lo:.2f}–{r.hi:.2f})', f'{r.d_vs_clinvol:+.2f} ({r.dc_lo:+.2f} to {r.dc_hi:+.2f})'])
+    C = pd.read_csv(W / 'r4_ctfm_volume.csv')
+    for _, r in C.iterrows():
+        rows.append(['All', f'CT-FM {r.embedding} embedding (8 components): variance of log volume explained', f'R² {r.r2_logvol:.2f} (log nodal volume {r.r2_lognodal:.2f})', '–'])
+    return rows
+
+
+def td_table():
+    D = pd.read_csv(W / 'r4_td_auc.csv'); E = pd.read_csv(W / 'r4_dm_leave_events_out.csv')
+    rows = [['Endpoint', 'Model', 'Analysis', 'Value']]
+    for _, r in D.iterrows():
+        rows.append([r.task, NAME.get(r.model, r.model), f'Time-dependent AUC at the horizon, all {int(r.n)} patients ({int(r.events_by_horizon)} events)', f'{r.td_auc:.2f}'])
+    for _, r in E.iterrows():
+        rows.append(['DM', NAME.get(r.model, r.model), f'AUC range with any {int(r.removed)} event{"s" if r.removed > 1 else ""} removed (full {r.full:.2f})', f'{r["min"]:.2f}–{r["max"]:.2f}'])
+    return rows
+
+
+def acq_table():
+    A = pd.read_csv(W / 'acquisition.csv', dtype=str).fillna('')
+    rows = [['Centre', 'n', 'Manufacturer (n)', 'Slice thickness, mm (n)', 'Tube voltage, kVp (n)', 'In-plane pixel, mm (median)']]
+    def cnt(s, f=lambda x: x):
+        v = s.map(lambda x: f(x) if x not in ('', 'None', 'nan') else 'not recorded').value_counts()
+        return '; '.join(f'{k} ({n})' for k, n in v.items())
+    num = lambda x: f'{float(x):g}'
+    for c in ['HGJ', 'CHUS', 'HMR', 'CHUM', 'HN1']:
+        D = A[A.centre == c]
+        rows.append([c, str(len(D)), cnt(D.manufacturer, lambda x: x.replace('GE MEDICAL SYSTEMS', 'GE').replace('SIEMENS', 'Siemens').replace('CMS, Inc.', 'CMS')),
+                     cnt(D.slice_mm, num), cnt(D.kvp, num), f'{pd.to_numeric(D.pixel_mm).median():.2f}'])
     return rows
 
 
@@ -170,7 +206,7 @@ TRIPOD = [
     ('20c', 'Comparison of development and evaluation data', 'Yes', 'Table 1'),
     ('21', 'Participants and events in each analysis', 'Yes', 'Data and endpoints; Table S1'),
     ('22', 'Full model specification', 'Yes', 'Methods; Table S4; code repository with trained weights'),
-    ('23a', 'Performance with confidence intervals', 'Yes', 'Table 2; Figs. 2–5; Tables S1, S2 and S6–S9'),
+    ('23a', 'Performance with confidence intervals', 'Yes', 'Table 2; Figs. 2–5; Tables S1, S2, S6–S9, S11 and S12'),
     ('23b', 'Heterogeneity in performance across clusters', 'Partly', 'Development versus external cohort only'),
     ('24', 'Model updating results', 'n/a', 'No updating performed'),
     ('Discussion', None),
@@ -197,7 +233,7 @@ CLAIM = [
     ('10', 'Selection of data subsets', 'Yes', '3D CNN (whole-disease crop); Foundation-model features'),
     ('11', 'De-identification methods', 'Yes', 'De-identified by the archive'),
     ('12', 'Handling of missing data', 'Partly', 'HPV unknown as a category; four exclusions'),
-    ('13', 'Image acquisition protocol', 'Partly', 'Collection reports referenced'),
+    ('13', 'Image acquisition protocol', 'Partly', 'Image processing; Table S13 (scanner, slice thickness, tube voltage); collection reports'),
     ('14', 'Definition of the reference standard', 'Yes', 'Statements and Declarations (ethics approval)'),
     ('15', 'Rationale for the reference standard', 'Yes', 'Endpoints of the published model'),
     ('16', 'Source of reference standard annotations', 'Yes', 'Clinical follow-up of the collections'),
@@ -222,7 +258,7 @@ CLAIM = [
     ('Results', None),
     ('35', 'Numbers of patients included and excluded', 'Yes', 'Data and endpoints; Table 1; Table S10'),
     ('36', 'Characteristics of cases in each partition', 'Yes', 'Table 1'),
-    ('37', 'Performance metrics with statistical uncertainty', 'Yes', 'Table 2; Figs. 2–6; Tables S1–S3 and S6–S9'),
+    ('37', 'Performance metrics with statistical uncertainty', 'Yes', 'Table 2; Figs. 2–6; Tables S1–S3, S6–S9, S11 and S12'),
     ('38', 'Estimates of diagnostic performance', 'Partly', 'Risk groups (Fig. 6); no sensitivity or specificity at a threshold'),
     ('39', 'Failure analysis of incorrectly classified cases', 'Partly', 'Occlusion; calibration shift'),
     ('Discussion', None),
@@ -266,10 +302,16 @@ def blocks(order):
         ('table', 'Table S9', 'Robustness of the three-dimensional CNN in HN1: variability between seeds and folds, contrast with the published network on matched input, and subgroups by nodal contouring (descriptive).', robust_table(),
          'Matched input: HN1 slices of the primary tumour rebuilt with the released preprocessing code; difference with 95% bootstrap confidence interval (4,000 resamples). Subgroup values are events / n.'),
         ('table', 'Table S10', 'Participant flow. Of 435 patients in the two collections, 4 had CT or contours that could not be processed and were excluded before analysis; all remaining patients were kept in the time-to-event analyses.', flow_table(), None),
+        ('table', 'Table S11', 'Simple baselines and CT-FM sensitivity analyses in HN1 (exploratory; fitted in the development cohort as in the main analysis).', base_table(),
+         'Volumes are log-transformed; stage is T and N category with HPV status. Differences are paired bootstrap estimates (4,000 resamples).'),
+        ('table', 'Table S12', 'Time-dependent AUC with censored patients kept, and dependence of the distant metastasis AUCs on single events (HN1).', td_table(),
+         'Time-dependent AUC: cumulative/dynamic AUC at 24 or 48 months with inverse probability of censoring weights (scikit-survival).'),
+        ('table', 'Table S13', 'CT acquisition parameters by centre, from the DICOM headers of the planning CT.', acq_table(),
+         'All images were resampled to 1 mm isotropic voxels before cropping; no further harmonisation was applied.'),
         ('h2', 'Note S1: Reporting guidelines'),
         ('p', f'The study was reported following TRIPOD+AI (Collins et al., 2024) and CLAIM 2024 (Tejani et al., 2024). Of the TRIPOD+AI items, {ct["Yes"]} were reported, '
               f'{ct["Partly"]} partly reported, {ct["No"]} not reported and {ct["n/a"]} not applicable; of the CLAIM 2024 items, {cc["Yes"]}, {cc["Partly"]}, {cc["No"]} and {cc["n/a"]}. '
               'Items not met concern mainly imaging protocol details, contour variability, the absence of a protocol or registration, and fairness.'),
-        ('table', 'Table S11', 'TRIPOD+AI checklist. Reported: Yes, Partly, No or n/a (not applicable).', checklist_rows(TRIPOD), None),
-        ('table', 'Table S12', 'CLAIM 2024 checklist.', checklist_rows(CLAIM), None),
+        ('table', 'Table S14', 'TRIPOD+AI checklist. Reported: Yes, Partly, No or n/a (not applicable).', checklist_rows(TRIPOD), None),
+        ('table', 'Table S15', 'CLAIM 2024 checklist.', checklist_rows(CLAIM), None),
     ]
