@@ -67,7 +67,7 @@ A CUDA GPU is needed for network training and the foundation-model features. Eac
 | 17 | `rebuild_faithful.py` | rebuild of the released images following the released preprocessing code |
 | 18 | `oof_edits.py` | controlled edits evaluated on held-out folds and HN1 |
 | 19 | `released_interventions2.py` | erasure margins, area- and tip-matched controls, placebo by centre, interaction tests, audit sweep and null, C-index |
-| 20 | `train_fixed_epoch.sh`, `fusion_model.py`, `occlusion_fixed.py`, `cox_sensitivity.py`, `round3_checks.py`, `round4_checks.py`, `round5_checks.py`, `round5_loco.py`, `acquisition_params.py`, `fusion_figures.py`, `fig_architecture.py` | method paper: fixed-epoch 3D whole-disease CNN (3 seeds), CT-FM + clinical fusion, ablations (2D and 3D, primary only, all GTVs, masks only), penalised Cox sensitivity analysis, leave-one-centre-out validation, competing-risk and training-variance checks, Holm-adjusted comparisons, occlusion and figures (`figures/method_paper/`) |
+| 20 | `train_fixed_epoch.sh`, `fusion_model.py`, `occlusion_fixed.py`, `cox_sensitivity.py`, `round3_checks.py`, `round4_checks.py`, `round5_checks.py`, `round5_loco.py`, `round7_checks.py`, `acquisition_params.py`, `fusion_figures.py`, `fig_architecture.py` | method paper: fixed-epoch 3D whole-disease CNN (3 seeds), CT-FM + clinical fusion, ablations (2D and 3D, primary only, all GTVs, masks only), penalised Cox sensitivity analysis, leave-one-centre-out validation, competing-risk and training-variance checks, Holm-adjusted comparisons, occlusion and figures (`figures/method_paper/`) |
 | – | `figures.py`, `ms_figures.py`, `ms_figures2.py` | figures |
 
 The data-handling package `hncdata/` reads the DICOM data and clinical tables and handles the following:

@@ -127,11 +127,22 @@ def r5_table():
     L = pd.read_csv(W / 'r5_loco.csv')
     for _, r in L.iterrows():
         if r.analysis.startswith('Development'):
-            rows.append([r.task, r.model, f'Leave-one-centre-out, development pooled over held-out centres ({int(r.events)} / {int(r.n)})', f'{r.auc:.2f} ({r.lo:.2f}–{r.hi:.2f})'])
+            rows.append([r.task, r.model, f'Leave-one-centre-out, development, within-centre AUC over held-out centres ({int(r.events)} / {int(r.n)})', f'{r.auc:.2f} ({r.lo:.2f}–{r.hi:.2f})'])
         elif r.analysis.startswith('Held-out'):
             rows.append([r.task, r.model, f'Leave-one-centre-out, {r.analysis.lower().replace("held-out centre", "held-out centre")} ({int(r.events)} / {int(r.n)})', f'{r.auc:.2f}'])
         else:
             rows.append([r.task, r.model, 'HN1, mean score of the 12 leave-one-centre-out networks', f'{r.auc:.2f}'])
+    NP = pd.read_csv(W / 'r7_node_positive.csv')
+    for _, r in NP.iterrows():
+        rows.append([r.task, NAME.get(r.model, r.model), f'HN1 node-positive patients only ({int(r.events)} / {int(r.n)})', f'{r.auc:.2f} ({r.lo:.2f}–{r.hi:.2f})'])
+    BV = pd.read_csv(W / 'r7_beyond_volume.csv')
+    for _, r in BV[BV.model != 'Volume'].iterrows():
+        rows.append([r.task, f'Log volume + {r.model.split(" + ")[1]} vs log volume', 'HN1 AUC; difference (95% CI)', f'{r.auc:.2f}; {r.d_vs_volume:+.2f} ({r.lo:+.2f} to {r.hi:+.2f})'])
+    for _, r in pd.read_csv(W / 'r7_cohort_separability.csv').iterrows():
+        rows.append(['—', r.features, 'Cross-validated AUC separating HN1 from development', f'{r.auc_hn1_vs_development:.2f}'])
+    for _, r in pd.read_csv(W / 'r7_excluded_dev.csv').iterrows():
+        rows.append([r.task, f'Development patients {r.group.lower()} in the binary analysis', 'n; node-positive; T3–T4; median volume, ml; median age; deaths; by centre',
+                     f'{int(r.n)}; {r.node_positive:.0%}; {r.t34:.0%}; {r.median_volume_ml:.0f}; {r.median_age:.0f}; {int(r.deaths)}; {r.centres}'])
     return rows
 
 
@@ -333,8 +344,8 @@ def blocks(order):
          'Time-dependent AUC: cumulative/dynamic AUC at 24 or 48 months with inverse probability of censoring weights (scikit-survival).'),
         ('table', 'Table S13', 'CT acquisition parameters by centre, from the DICOM headers of the planning CT.', acq_table(),
          'All images were resampled to 1 mm isotropic voxels before cropping; no further harmonisation was applied.'),
-        ('table', 'Table S14', 'Uncertainty including training variability, patients excluded from the binary analyses, a competing-risk definition of the endpoints (HN1), and leave-one-centre-out validation.', r5_table(),
-         'Two-level bootstrap (2,000 resamples): HN1 patients, and for each cross-validation fold the three training seeds, resampled with replacement. Competing-risk definition: patients who died without the event before the horizon counted as non-cases. Leave-one-centre-out: each development centre was held out in turn and the networks (3 seeds) were trained on the other three centres, with the same fixed 80-epoch schedule; the clinical + volume model was refitted in the same splits. Scores were standardised within each held-out centre before pooling. Exploratory, added in revision.'),
+        ('table', 'Table S14', 'Uncertainty including training variability, patients excluded from the binary analyses, a competing-risk definition of the endpoints (HN1), leave-one-centre-out validation, a node-positive subgroup, information beyond volume and cohort separability.', r5_table(),
+         'Two-level bootstrap (2,000 resamples): HN1 patients, and for each cross-validation fold the three training seeds, resampled with replacement. Competing-risk definition: patients who died without the event before the horizon counted as non-cases. Leave-one-centre-out: each development centre was held out in turn and the networks (3 seeds) were trained on the other three centres, with the same fixed 80-epoch schedule; the clinical + volume model was refitted in the same splits. Development discrimination is the within-centre (stratified) AUC: concordant case–control pairs among pairs from the same held-out centre, with a bootstrap stratified by centre. All analyses in this table are exploratory and were added during revision.'),
         ('h2', 'Note S1: Reporting guidelines'),
         ('p', f'The study was reported following TRIPOD+AI (Collins et al., 2024) and CLAIM 2024 (Tejani et al., 2024). Of the TRIPOD+AI items, {ct["Yes"]} were reported, '
               f'{ct["Partly"]} partly reported, {ct["No"]} not reported and {ct["n/a"]} not applicable; of the CLAIM 2024 items, {cc["Yes"]}, {cc["Partly"]}, {cc["No"]} and {cc["n/a"]}. '

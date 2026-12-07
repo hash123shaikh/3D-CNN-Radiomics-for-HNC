@@ -1,4 +1,4 @@
 Published single-slice CNN was tested on images with nodal tumour that its training images lacked
 No image-based model significantly improved on clinical variables plus whole-disease volume
-Masks-only network reached 0.87 externally but 0.62 leave-one-centre-out, implicating contouring
-Frozen CT foundation-model features did not significantly improve a task-specific 3D CNN
+Nodal volume predicted metastasis externally (0.88) but not across development centres (0.47)
+Frozen CT foundation-model features added little beyond tumour volume and encoded cohort

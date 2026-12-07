@@ -34,8 +34,8 @@ def cohort_table():
 ORDER = ['Published CNN (Mateus et al.)', 'Clinical', 'Clinical + volume', '2D CNN (retrained)', '2D CNN, all GTVs', '3D CNN, primary only',
          '3D CNN, masks only', '3D CNN',
          'CT-FM', '3D CNN + CT-FM', 'Clinical + 3D CNN', 'Proposed (3D CNN + CT-FM + clinical)', 'Proposed + volume']
-NAME = {'Published CNN (Mateus et al.)': 'Published 2D CNN', 'Proposed (3D CNN + CT-FM + clinical)': 'Proposed: 3D CNN + CT-FM + clinical',
-        'Proposed + volume': 'Proposed + whole-disease volume', '2D CNN (retrained)': '2D CNN, retrained (published design)',
+NAME = {'Published CNN (Mateus et al.)': 'Published 2D CNN', 'Proposed (3D CNN + CT-FM + clinical)': 'Combined: 3D CNN + CT-FM + clinical',
+        'Proposed + volume': 'Combined + whole-disease volume', '2D CNN (retrained)': '2D CNN, retrained (published design)',
         '3D CNN': '3D CNN, whole disease', '2D CNN, all GTVs': '2D CNN, retrained, all GTVs'}
 
 

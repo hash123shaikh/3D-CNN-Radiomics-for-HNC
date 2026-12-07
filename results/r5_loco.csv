@@ -1,52 +1,82 @@
 task,model,analysis,auc,lo,hi,events,n
 DM,3D CNN,"HN1, leave-one-centre-out ensemble",0.8305322128851541,,,,
 DM,"3D CNN, masks only","HN1, leave-one-centre-out ensemble",0.8613445378151261,,,,
-DM,3D CNN,"Development, pooled over held-out centres",0.6915067678119887,0.5789514219544586,0.7882188476126728,27.0,276.0
+DM,3D CNN,"Development, within held-out centres",0.7107487922705314,0.5861866021517643,0.8131734637258982,27.0,276.0
 DM,3D CNN,Held-out centre HGJ,0.7155844155844155,,,10.0,87.0
 DM,3D CNN,Held-out centre CHUS,0.7307060755336617,,,7.0,94.0
 DM,3D CNN,Held-out centre HMR,0.6944444444444444,,,9.0,33.0
 DM,3D CNN,Held-out centre CHUM,0.5081967213114754,,,1.0,62.0
-DM,"3D CNN, masks only","Development, pooled over held-out centres",0.6163914918935,0.5027653846153846,0.7253657413872466,27.0,276.0
+DM,"3D CNN, masks only","Development, within held-out centres",0.6564009661835749,0.5300447382478632,0.7739157087354639,27.0,276.0
 DM,"3D CNN, masks only",Held-out centre HGJ,0.712987012987013,,,10.0,87.0
 DM,"3D CNN, masks only",Held-out centre CHUS,0.6699507389162561,,,7.0,94.0
 DM,"3D CNN, masks only",Held-out centre HMR,0.4675925925925926,,,9.0,33.0
 DM,"3D CNN, masks only",Held-out centre CHUM,0.47540983606557374,,,1.0,62.0
-DM,Clinical + volume,"Development, pooled over held-out centres",0.6816897218503645,0.597888064528996,0.7655146214241947,27.0,276.0
+DM,Clinical + volume,"Development, within held-out centres",0.7053140096618358,0.6085996203135271,0.8016294194517517,27.0,276.0
 DM,Clinical + volume,Held-out centre HGJ,0.7233766233766233,,,10.0,87.0
 DM,Clinical + volume,Held-out centre CHUS,0.7175697865353038,,,7.0,94.0
 DM,Clinical + volume,Held-out centre HMR,0.7083333333333334,,,9.0,33.0
 DM,Clinical + volume,Held-out centre CHUM,0.3442622950819672,,,1.0,62.0
+DM,Whole-disease volume,"Development, within held-out centres",0.7650966183574879,0.668040620888574,0.8528626902352883,27.0,276.0
+DM,Whole-disease volume,Held-out centre HGJ,0.7935064935064935,,,10.0,87.0
+DM,Whole-disease volume,Held-out centre CHUS,0.7044334975369458,,,7.0,94.0
+DM,Whole-disease volume,Held-out centre HMR,0.8287037037037037,,,9.0,33.0
+DM,Whole-disease volume,Held-out centre CHUM,0.7868852459016393,,,1.0,62.0
+DM,Nodal volume,"Development, within held-out centres",0.473731884057971,0.3875194259076645,0.5706939894067218,27.0,276.0
+DM,Nodal volume,Held-out centre HGJ,0.4785714285714286,,,10.0,87.0
+DM,Nodal volume,Held-out centre CHUS,0.4663382594417077,,,7.0,94.0
+DM,Nodal volume,Held-out centre HMR,0.37962962962962965,,,9.0,33.0
+DM,Nodal volume,Held-out centre CHUM,0.819672131147541,,,1.0,62.0
 LR,3D CNN,"HN1, leave-one-centre-out ensemble",0.6010989010989011,,,,
 LR,"3D CNN, masks only","HN1, leave-one-centre-out ensemble",0.4472527472527473,,,,
-LR,3D CNN,"Development, pooled over held-out centres",0.6925474254742547,0.5879302168021681,0.7884252397167884,30.0,276.0
+LR,3D CNN,"Development, within held-out centres",0.7077818951826363,0.5909764779062803,0.8127415898562593,30.0,276.0
 LR,3D CNN,Held-out centre HGJ,0.6168831168831169,,,6.0,83.0
 LR,3D CNN,Held-out centre CHUS,0.732620320855615,,,11.0,96.0
 LR,3D CNN,Held-out centre HMR,0.5677083333333334,,,8.0,32.0
 LR,3D CNN,Held-out centre CHUM,0.86,,,5.0,65.0
-LR,"3D CNN, masks only","Development, pooled over held-out centres",0.5031165311653116,0.3878877803445416,0.6173875352202869,30.0,276.0
+LR,"3D CNN, masks only","Development, within held-out centres",0.5050291159343568,0.3863201645915061,0.6200133452318474,30.0,276.0
 LR,"3D CNN, masks only",Held-out centre HGJ,0.5757575757575758,,,6.0,83.0
 LR,"3D CNN, masks only",Held-out centre CHUS,0.4128342245989305,,,11.0,96.0
 LR,"3D CNN, masks only",Held-out centre HMR,0.3541666666666667,,,8.0,32.0
 LR,"3D CNN, masks only",Held-out centre CHUM,0.78,,,5.0,65.0
-LR,Clinical + volume,"Development, pooled over held-out centres",0.7005420054200542,0.5952907542027728,0.7995408163265306,30.0,276.0
+LR,Clinical + volume,"Development, within held-out centres",0.710428798305982,0.6048703805846662,0.8073570859065026,30.0,276.0
 LR,Clinical + volume,Held-out centre HGJ,0.6277056277056277,,,6.0,83.0
 LR,Clinical + volume,Held-out centre CHUS,0.7475935828877005,,,11.0,96.0
 LR,Clinical + volume,Held-out centre HMR,0.609375,,,8.0,32.0
 LR,Clinical + volume,Held-out centre CHUM,0.7866666666666666,,,5.0,65.0
+LR,Whole-disease volume,"Development, within held-out centres",0.4489147697194283,0.3335104722446083,0.5650658079126447,30.0,276.0
+LR,Whole-disease volume,Held-out centre HGJ,0.3593073593073593,,,6.0,83.0
+LR,Whole-disease volume,Held-out centre CHUS,0.4909090909090909,,,11.0,96.0
+LR,Whole-disease volume,Held-out centre HMR,0.3697916666666667,,,8.0,32.0
+LR,Whole-disease volume,Held-out centre CHUM,0.5066666666666667,,,5.0,65.0
+LR,Nodal volume,"Development, within held-out centres",0.46161990471148756,0.3873007955242833,0.5385195625561285,30.0,276.0
+LR,Nodal volume,Held-out centre HGJ,0.564935064935065,,,6.0,83.0
+LR,Nodal volume,Held-out centre CHUS,0.3582887700534759,,,11.0,96.0
+LR,Nodal volume,Held-out centre HMR,0.4869791666666667,,,8.0,32.0
+LR,Nodal volume,Held-out centre CHUM,0.6083333333333333,,,5.0,65.0
 OS,3D CNN,"HN1, leave-one-centre-out ensemble",0.7135802469135802,,,,
 OS,"3D CNN, masks only","HN1, leave-one-centre-out ensemble",0.7237037037037037,,,,
-OS,3D CNN,"Development, pooled over held-out centres",0.5890151515151515,0.48924587631870375,0.6869649621212119,44.0,164.0
+OS,3D CNN,"Development, within held-out centres",0.5956043956043956,0.4894255265911469,0.6936497159657166,44.0,164.0
 OS,3D CNN,Held-out centre HGJ,0.5906976744186047,,,10.0,53.0
 OS,3D CNN,Held-out centre CHUS,0.583916083916084,,,13.0,57.0
 OS,3D CNN,Held-out centre HMR,0.6076388888888888,,,16.0,34.0
 OS,3D CNN,Held-out centre CHUM,0.6666666666666666,,,5.0,20.0
-OS,"3D CNN, masks only","Development, pooled over held-out centres",0.6098484848484849,0.5119708467033,0.7042116292386186,44.0,164.0
+OS,"3D CNN, masks only","Development, within held-out centres",0.6197802197802198,0.49724851916161766,0.7303182183986101,44.0,164.0
 OS,"3D CNN, masks only",Held-out centre HGJ,0.786046511627907,,,10.0,53.0
 OS,"3D CNN, masks only",Held-out centre CHUS,0.506993006993007,,,13.0,57.0
 OS,"3D CNN, masks only",Held-out centre HMR,0.5694444444444444,,,16.0,34.0
 OS,"3D CNN, masks only",Held-out centre CHUM,0.72,,,5.0,20.0
-OS,Clinical + volume,"Development, pooled over held-out centres",0.7026515151515151,0.6105426007704707,0.785946599162468,44.0,164.0
+OS,Clinical + volume,"Development, within held-out centres",0.7076923076923077,0.6064982963313976,0.8011257615737603,44.0,164.0
 OS,Clinical + volume,Held-out centre HGJ,0.7953488372093023,,,10.0,53.0
 OS,Clinical + volume,Held-out centre CHUS,0.6416083916083916,,,13.0,57.0
 OS,Clinical + volume,Held-out centre HMR,0.7326388888888888,,,16.0,34.0
 OS,Clinical + volume,Held-out centre CHUM,0.6133333333333333,,,5.0,20.0
+OS,Whole-disease volume,"Development, within held-out centres",0.717948717948718,0.620943991256893,0.8023531834608844,44.0,164.0
+OS,Whole-disease volume,Held-out centre HGJ,0.7930232558139535,,,10.0,53.0
+OS,Whole-disease volume,Held-out centre CHUS,0.6870629370629371,,,13.0,57.0
+OS,Whole-disease volume,Held-out centre HMR,0.6666666666666666,,,16.0,34.0
+OS,Whole-disease volume,Held-out centre CHUM,0.72,,,5.0,20.0
+OS,Nodal volume,"Development, within held-out centres",0.5223443223443224,0.43732971129466547,0.6097043408461345,44.0,164.0
+OS,Nodal volume,Held-out centre HGJ,0.4604651162790698,,,10.0,53.0
+OS,Nodal volume,Held-out centre CHUS,0.5297202797202797,,,13.0,57.0
+OS,Nodal volume,Held-out centre HMR,0.5555555555555556,,,16.0,34.0
+OS,Nodal volume,Held-out centre CHUM,0.6933333333333334,,,5.0,20.0
