@@ -4,7 +4,7 @@ Step 1. 3D preprocessing from the raw DICOM for the 'beyond the largest slice' s
 For every patient with a primary GTV (both cohorts):
   CT (HU) and a label map (1 = primary GTV, 2 = nodal GTV) on a 1 mm isotropic grid, cropped to the
   bounding box of primary + nodal GTVs with a 60 mm margin (clipped to the scan). Primary wins on overlap.
-Primary / nodal structure definitions (hncdata package):
+Primary / nodal structure definitions are the validated ones of the first study (hnc_popgraph):
   Head-Neck-PET-CT primary = gtv_primary_rois.csv, nodal = TCIA 'Name GTV Lymph Nodes';
   HN1 primary = GTV-1, nodal = GTV-2..n.
 
@@ -15,13 +15,13 @@ from pathlib import Path
 import numpy as np, pydicom, SimpleITK as sitk
 from joblib import Parallel, delayed
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-from hncdata import config                                   # noqa: E402
-from hncdata.loader import HNSCCDataLoader, rtstruct_mask_by_coordinates  # noqa: E402
-from hncdata.delineations import nodal_map              # noqa: E402
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / '1_Idea'))
+from hnc_popgraph import config                                   # noqa: E402
+from hnc_popgraph.data.loader import HNSCCDataLoader, rtstruct_mask_by_coordinates  # noqa: E402
+from hnc_popgraph.data.delineations import nodal_map              # noqa: E402
 
-OUT = ROOT / 'work' / 'vol'
+OUT = ROOT / '2_Idea' / 'work' / 'vol'
 MARGIN = 60
 
 

@@ -1,0 +1,166 @@
+#TITLE Three-dimensional deep learning and foundation-model features for head and neck cancer outcome prediction from CT: external comparison with a published single-slice model and a clinical baseline
+#AUTHOR Hasan Shaikh
+#AFFIL Department of Computer Science and Engineering, Aligarh Muslim University, Aligarh, Uttar Pradesh 202002, India
+#EMAIL hasanshaikh3198@gmail.com
+#ACK The author thanks the investigators who made the Head-Neck-PET-CT and HN1 collections publicly available through The Cancer Imaging Archive, the developers of CT-FM for releasing their model, and Mateus et al. for releasing their code, images and weights.
+
+## Abstract
+A published convolutional neural network (CNN) predicts outcome in head and neck cancer from a single two-dimensional computed tomography (CT) slice of the primary tumour. We tested whether three-dimensional modelling of the whole gross disease, features from a frozen CT foundation model (CT-FM) and clinical variables improve on it. A three-dimensional CNN was trained on the primary and nodal tumour with the surrounding CT of 294 patients from four Canadian centres, and its score was combined with CT-FM features and clinical variables by regularised logistic regression. All models were tested once on 137 patients from an external Dutch cohort (HN1) for two-year distant metastasis, two-year locoregional recurrence and four-year overall survival. For locoregional recurrence, the combined model reached an external area under the curve (AUC) of 0.69 (95% confidence interval 0.58–0.79) against 0.45 for the published network (Holm-adjusted P = 0.053), but clinical variables alone reached 0.70. For overall survival, the three-dimensional CNN reached 0.71 (0.61–0.80) against 0.67. For distant metastasis, no model exceeded the published network's 0.89; an audit showed that its released test images include nodal tumour absent from its training images, and on matched primary-tumour slices it reached 0.53. Including the nodes improved the three-dimensional CNN for distant metastasis (0.78 against 0.61 for the primary tumour alone). CT-FM features did not add to the CNN, and no image-based model improved on a clinical model with whole-disease volume (AUCs 0.88, 0.70 and 0.70). New image-based outcome models should be judged against such a baseline.
+
+#KEYWORDS Head and neck cancer; Deep learning; Computed tomography; Foundation model; Outcome prediction; Radiotherapy
+
+## Introduction
+Head and neck squamous cell carcinoma is treated with curative radiotherapy or chemoradiotherapy in most patients, yet distant metastasis, locoregional recurrence and death remain common[@hpv; @osullivan]. Pretreatment risk estimates could guide treatment intensification or de-escalation. The planning CT, with the gross tumour volumes (GTVs) delineated for radiotherapy, is available for every patient and has been analysed with hand-crafted radiomic features[@aerts; @vallieres2017; @lambin] and, more recently, with deep learning[@diamant; @kann; @le2020].
+
+Diamant et al. proposed a CNN that predicts outcome from the largest axial CT slice of the primary GTV[@diamant]. Mateus et al. re-implemented it, released their code, weights and preprocessed images, and reported external areas under the receiver operating characteristic curve (AUCs) of 0.89 for distant metastasis, 0.67 for overall survival and 0.45 for locoregional recurrence[@mateus]. The design has three limitations. A single slice discards the three-dimensional shape and extent of the tumour. The primary GTV excludes the involved lymph nodes, which carry much of the prognostic information for distant metastasis[@osullivan]. The model ignores clinical variables such as human papillomavirus (HPV) status, which dominate prognosis in oropharyngeal cancer[@hpv]. The locoregional recurrence AUC below 0.5 shows that the single-slice model fails for that endpoint.
+
+Two further developments make an extension timely. Foundation models pre-trained on large numbers of CT scans, such as CT-FM[@ctfm], provide general-purpose image representations that may help when labelled outcome data are scarce. At the same time, studies in large cohorts have shown that image features often add little to tumour volume and clinical variables[@welch; @ger; @kazmierski], so any new model has to be compared with such baselines and not only with earlier image models.
+
+We therefore built a model that addresses each limitation in turn: a three-dimensional CNN trained on the whole gross disease (primary and nodal tumour with the surrounding CT), embeddings from a frozen CT foundation model, and clinical variables. Because a fair comparison requires that the published network be tested on the kind of input it was trained on, we first audited its released test images against the raw contours. We then evaluated the model and its components on the same development and external cohorts, with ablations that isolate the effect of the third dimension and of the nodal tumour, and compared every model with the published network and with a clinical model with whole-disease volume.
+
+## Materials and methods
+
+### Data and endpoints
+We used two public collections from The Cancer Imaging Archive[@tcia]: Head-Neck-PET-CT[@tcia_hnpet], with patients from four Canadian centres (HGJ, CHUS, HMR and CHUM)[@vallieres2017], as the development cohort, and HN1 from MAASTRO Clinic[@tcia_hn1; @aerts] as the external test cohort. Both contain pretreatment planning CT, radiotherapy structure sets and clinical follow-up. We followed the patient selection, endpoints and binary labels of Mateus et al.[@mateus]: distant metastasis and locoregional recurrence within two years and death within four years. Patients censored before the horizon were excluded from binary analyses but kept in time-to-event analyses. Of 435 patients, 431 had CT and contours that could be processed (294 Canadian, 137 HN1). The development cohort had 27 distant metastases among 276 evaluable patients, 30 locoregional recurrences among 276 and 44 deaths among 164. HN1 had 7 distant metastases among 109 evaluable patients, 30 locoregional recurrences among 121 and 45 deaths among 135. Cohort characteristics are given in Table 1. Reporting followed TRIPOD+AI[@tripod] and CLAIM 2024[@claim] (Online Resource 1, Note S1). No analysis was pre-registered.
+
+#TABLE 1
+
+### Image processing
+CT images and structure sets were read with pydicom and SimpleITK. Contours were rasterised on the CT grid, and CT and masks were resampled to 1 mm isotropic voxels. Each GTV was assigned to the primary or nodal tumour from its structure name. The whole gross disease was the union of all GTVs, and whole-disease volume was its volume.
+
+### Three-dimensional whole-disease CNN
+The input was a 96 × 96 × 96 voxel crop at 2 mm resolution (192 mm field of view), centred on the centroid of the whole gross disease, with three channels: CT windowed to −50 to 300 Hounsfield units and scaled to [0, 1], the primary GTV mask and the nodal GTV mask (Fig. 1a).
+
+**Architecture.** The network had four blocks, each of a 3 × 3 × 3 convolution, batch normalisation[@bn], a leaky rectified linear unit and 2 × 2 × 2 max pooling, with 16, 32, 32 and 64 filters. The resulting feature maps were 48³, 24³, 12³ and 6³ voxels. Global average pooling was followed by a fully connected layer of 32 units with dropout of 0.3 and a single output unit.
+
+**Training.** The network was trained with binary cross-entropy weighted by the inverse class ratio, using AdamW[@adamw] (learning rate 10⁻³, weight decay 10⁻⁴), a batch size of 16 and mixed precision, with random flips and shifts of up to 3 voxels as augmentation. In each of the five cross-validation folds of the original study, networks were trained on four folds for a fixed 80 epochs and the final weights were kept, so that the held-out fold was never used for model selection. Each fold was trained with three random seeds, giving 15 networks per endpoint.
+
+For development patients, the CNN feature was the out-of-fold score averaged over seeds and standardised with the statistics of that fold. For HN1, each fold's seed-averaged score was standardised with the same fold statistics and the five fold scores were averaged.
+
+#FIG 1
+
+### Foundation-model features
+CT-FM[@ctfm] is a three-dimensional SegResNet encoder[@myronenko] pre-trained with self-supervised contrastive learning on about 148,000 CT scans. It was applied without fine-tuning (Fig. 1b). The input was a 160 × 160 × 160 voxel crop at 1 mm centred on the whole gross disease, with intensities scaled from −1,024 to 2,048 Hounsfield units. The 512-dimensional global average of the last feature map was reduced to eight principal components, fitted on the training patients only.
+
+### Clinical variables and fusion
+The clinical variables were age, sex, T category, N category, HPV status (positive, negative or unknown), oropharyngeal and laryngeal subsite, and concurrent chemotherapy (16 coded variables; Fig. 1c).
+
+**Fusion.** The CNN score, the CT-FM components and the clinical variables were standardised and combined by L2-regularised logistic regression. The regularisation strength was chosen by inner five-fold cross-validation from 0.01 to 10.
+
+**Comparators and ablations.** All models below were fitted in the same way: clinical; clinical with log whole-disease volume; the three-dimensional CNN; CT-FM; the CNN with CT-FM; clinical with the CNN; the proposed model (CNN, CT-FM and clinical); and the proposed model with volume. Two ablations, trained with the same folds, seeds and fixed-epoch schedule, isolated the design choices of the CNN: a two-dimensional CNN of the published design retrained in our pipeline on the largest axial slice of the primary GTV, and a three-dimensional CNN with the primary tumour only (CT and primary mask, 64³ voxels at 2 mm). The published network was evaluated with its released weights on its released HN1 images and, as a matched-input reference, on HN1 slices of the primary tumour rebuilt with its released preprocessing code.
+
+### Audit of the published network's inputs
+The images released by Mateus et al. are 180 × 180 pixel, 8-bit images of the largest axial tumour slice. We compared the tumour volumes released with them with our primary and whole-disease volumes. Among patients in whom nodal tumour changes the largest axial cross-section by more than 10%, we compared each released image with slices rebuilt from the primary GTV and from all GTVs by the Dice coefficient (centroid-aligned, best of eight orientations). To isolate the nodes without reconstruction, the rebuilt label slice was registered to each released HN1 image, the nodal pixels (dilated by 2 pixels) were erased, and the published network was re-applied; as a control, the same number of pixels was erased from the boundary of the primary tumour. Finally, HN1 slices of the primary tumour and of all GTVs were rebuilt with a reimplementation of the released preprocessing code, which reproduced the released Canadian images closely (median Dice 0.95).
+
+### Evaluation
+**Internal performance** was estimated by five-fold cross-validation over the development cohort. The CT-FM principal components and the regularisation were refitted within each training fold. **External performance** was obtained by fitting each model on the whole development cohort and applying it once to HN1.
+
+**Discrimination** was measured by the AUC with a 95% confidence interval from 4,000 bootstrap resamples, with paired bootstrap differences and two-sided P values. The six primary comparisons (the proposed model against the published network and against the clinical model with volume, for three endpoints) were adjusted by the Holm method; all other comparisons are descriptive. We also report Harrell's C-index[@harrell] on time to event with censored patients kept.
+
+**Calibration and clinical utility.** Calibration was assessed by the calibration intercept and slope (logistic recalibration of the outcome on the logit of predicted risk), by comparing predicted and observed risk across quartiles of predicted risk and in the large. Clinical utility was assessed by decision curve analysis[@vickers].
+
+**Risk stratification** used tertiles of predicted risk within HN1, compared with Kaplan–Meier curves and the log-rank test; because the tertiles were set in the test cohort, this analysis is descriptive. To see what the CNN relies on, the same 15 networks per endpoint were re-scored on HN1 with the nodal tumour, the primary tumour, the CT or the masks removed, and the score was formed exactly as in the main analysis.
+
+**Software.** Analyses used Python 3.10, PyTorch 2.3.1[@pytorch], MONAI 1.3.2[@monai], scikit-learn 1.5.1, statsmodels 0.14 and lifelines 0.29.0[@lifelines]. A large language model (Claude, Anthropic) was used to help write analysis code and draft text; the author checked all code, results and text and takes full responsibility for them.
+
+## Results
+
+### Reference performance of the published network
+The published network's external distant metastasis AUC of 0.89 was obtained on released HN1 images that differ from its training images (Fig. 2). The tumour volumes released with the HN1 images equalled our whole-disease volumes (median ratio 1.00 in the 81 patients with separately contoured nodes; within 5% in 95%), whereas the released Canadian volumes were close to the primary volume (median ratio 1.10; Fig. 2c). The released HN1 images matched the slice of all GTVs better than the slice of the primary GTV in all 53 patients in whom nodes changed that slice, against 1 of 70 Canadian patients (Fig. 2a,b), for every area threshold from 2% to 30%. The released preprocessing code merges every structure whose name contains "GTV", which in HN1 includes the nodal structures GTV-2, GTV-3 and so on; we could not confirm that this is how the difference arose.
+
+The difference matters for the comparison. Erasing the nodal tumour from the released HN1 images lowered the published network's distant metastasis AUC from 0.89 to 0.69 (difference −0.20, −0.44 to −0.02), whereas erasing the same area from the primary tumour left it at 0.88 (Online Resource 1, Table S6). On HN1 slices of the primary tumour rebuilt with the released preprocessing code it reached 0.53, against 0.86 on slices of all GTVs (difference 0.33, 0.08 to 0.59). We therefore report both the published value on its released images (0.89), as the reported benchmark, and its value on primary-tumour slices (0.53), as the matched-input reference.
+
+#FIG 2
+
+### Discrimination
+Fig. 3 shows the external ROC curves and Fig. 4 and Table 2 the external AUCs of all models.
+
+**Locoregional recurrence.** The published network performed below chance (AUC 0.45, 0.33 to 0.57). The proposed model reached 0.69 (0.58 to 0.79; difference 0.24, 0.06 to 0.41; P = 0.009, Holm-adjusted P = 0.053). The clinical model alone reached 0.70 (0.59 to 0.80) and the clinical model with volume 0.70 (0.59 to 0.80), so the gain came from the clinical variables. The three-dimensional CNN alone reached 0.60 (0.48 to 0.72; difference 0.15, −0.02 to 0.32).
+
+**Overall survival.** The three-dimensional CNN reached 0.71 (0.61 to 0.80) against 0.67 (0.57 to 0.76) for the published network (difference 0.04, −0.07 to 0.15). The proposed model reached 0.67 (0.56 to 0.77) and the clinical model with volume 0.70 (0.59 to 0.79).
+
+**Distant metastasis.** No model exceeded the published network on its released test images (0.89, 0.79 to 0.97). The proposed model reached 0.82 (0.68 to 0.95), the three-dimensional CNN 0.78 (0.63 to 0.93), the CNN with CT-FM 0.89 (0.80 to 0.96) and the clinical model with volume 0.88 (0.77 to 0.97). With seven events, all intervals were wide.
+
+After Holm adjustment, none of the six primary comparisons was significant: the proposed model against the published network gave adjusted P values of 0.94, 0.053 and 1.00, and against the clinical model with volume 0.28, 1.00 and 1.00 for distant metastasis, locoregional recurrence and overall survival. C-indices on time to event, with censored patients kept, showed the same pattern (Online Resource 1, Table S2): for overall survival, the CNN reached 0.69 against 0.61 for the published network; for locoregional recurrence, the proposed model reached 0.68 against 0.47.
+
+#FIG 3
+
+#TABLE 2
+
+**Ablations.** Including the nodal tumour improved the three-dimensional CNN for distant metastasis (0.78 against 0.61 for the primary-only network) and overall survival (0.71 against 0.63), but not for locoregional recurrence (0.60 against 0.67). The two-dimensional network of the published design, retrained in our pipeline on primary-tumour slices, reached 0.65, 0.38 and 0.67, similar to the published network on matched input (0.53, 0.43 and 0.60), confirming that the single-slice design fails for locoregional recurrence when trained under identical conditions.
+
+**Contribution of the foundation model.** CT-FM features alone reached 0.87 for distant metastasis but only 0.60 for locoregional recurrence and 0.63 for overall survival. Added to the CNN, they gave 0.89, 0.63 and 0.69 against 0.78, 0.60 and 0.71; none of these differences was significant.
+
+**Contribution of the image models over clinical variables.** Adding the CNN to the clinical variables did not improve discrimination (0.75, 0.66 and 0.65 against 0.83, 0.70 and 0.64 for the clinical model alone), and no image-based model was better than the clinical model with whole-disease volume for any endpoint (Table 2).
+
+#FIG 4
+
+### Internal validation
+In cross-validation over the development cohort, the proposed model reached AUCs of 0.75 for distant metastasis, 0.69 for locoregional recurrence and 0.66 for overall survival, and the clinical model with volume 0.69, 0.70 and 0.67 (Table 2). Because the networks were trained for a fixed number of epochs without selection on the held-out fold, these out-of-fold estimates are not biased by model selection.
+
+### Calibration and clinical utility
+For distant metastasis, the mean predicted risk of the proposed model agreed with the observed risk in HN1 (0.072 against 0.064). For locoregional recurrence and overall survival, all models fitted in the development cohort under-estimated the risk in HN1 (proposed model, mean predicted 0.11 and 0.21 against observed 0.25 and 0.33; calibration intercepts 0.98 and 0.63), and so did the clinical model with volume (0.13 and 0.21), reflecting the higher event rates of the external cohort (Fig. 5a). Calibration slopes of the proposed model were above 1 (3.67, 1.65 and 1.99), indicating that its predicted risks were too narrowly spread (Online Resource 1, Table S1). In decision curve analysis, the proposed model and the clinical model with volume gave similar net benefit over most thresholds (Fig. 5b).
+
+#FIG 5
+
+### Risk stratification
+Tertiles of the proposed model's predicted risk within HN1 separated the patients for all three endpoints (Fig. 6): there were 0, 3 and 5 distant metastases in the low, intermediate and high groups (log-rank P = 0.037), 6, 11 and 17 locoregional recurrences (P = 0.006) and 18, 22 and 34 deaths (P < 0.001). With cut-points fixed in the development cohort, the groups were unbalanced in HN1 (for locoregional recurrence, only 3 patients fell into the low-risk group), again reflecting the shift in baseline risk (Online Resource 1, Table S3).
+
+#FIG 6
+
+### Matched-input comparison and what the network relies on
+On HN1 slices of the primary tumour rebuilt with its released preprocessing code, matching its training input, the published network reached 0.53 for distant metastasis, 0.43 for locoregional recurrence and 0.60 for overall survival (Fig. 7a). Against this matched-input reference, the three-dimensional CNN discriminated better for all three endpoints (0.78, 0.60 and 0.71).
+
+Occlusion showed that the CNN's distant metastasis prediction depended on the nodal tumour (Fig. 7b): the AUC fell from 0.78 for the intact input to 0.54 with the nodal tumour removed (difference −0.24, −0.46 to −0.06), whereas removing the primary tumour left it at 0.79. Keeping only the masks gave 0.87 and keeping only the CT 0.39. For overall survival, removing either the nodal or the primary tumour, the CT or the masks lowered the AUC (0.51 to 0.65 against 0.71), so that prediction drew on both the geometry and the CT. For locoregional recurrence all changes were small.
+
+#FIG 7
+
+## Discussion
+We extended a published single-slice CNN for head and neck cancer outcome in the three directions its design leaves open: three dimensions, the nodal disease and clinical context. The combined model corrected the failure of the single-slice network for locoregional recurrence, but the gain came from the clinical variables rather than from the images, and it was not significant after adjustment for multiple comparisons. The three-dimensional CNN improved modestly and not significantly on overall survival. For distant metastasis the published network's external AUC of 0.89 was not exceeded; however, our audit showed that this value was obtained on test images that include nodal tumour absent from its training images, and that erasing the nodes from those images removed most of it. On test slices that match its training input, it reached 0.53, which our three-dimensional CNN exceeded.
+
+The ablations clarify which design choices matter. Including the nodal tumour was the main source of the CNN's distant metastasis signal: the whole-disease network outperformed the primary-only network, and occlusion of the nodes removed most of its discrimination. This agrees with the clinical observation that nodal stage drives distant metastasis risk[@osullivan], and it is the same effect that inflated the published network's benchmark. For locoregional recurrence, by contrast, neither the third dimension nor the nodes helped, and the image models were weaker than clinical variables.
+
+Two findings temper the case for image-based models. First, the frozen CT foundation model did not add to the task-specific CNN. Its good distant metastasis performance is consistent with embeddings that encode tumour size, which carries little information for the other endpoints; fine-tuning on outcome data or pooling features within the tumour might help, but the number of events in public head and neck cohorts limits both. Second, none of the image models was better than clinical variables with whole-disease volume, and adding the CNN to the clinical variables did not improve discrimination. This agrees with large radiomics studies[@welch; @ger] and with a multi-institutional challenge in which clinical variables and tumour volume outperformed image-based models[@kazmierski]. For distant metastasis, the occlusion analysis suggests why: the network relied on the extent of the disease, which volume and nodal stage already summarise, rather than on CT texture.
+
+These results have practical implications. Image-based outcome models for head and neck cancer should model the whole gross disease rather than a single slice of the primary tumour, include clinical variables, and be compared with a clinical model with tumour volume, which is cheap and transparent. Benchmarks should be checked for differences between training and test inputs, as such differences can make a model appear better than it is. Models should also be recalibrated before use in a new population, because all models, including the clinical one, under-estimated risk in the external cohort, whose event rates were higher.
+
+The study has limitations. Only one external cohort was available, and it contained only seven distant metastases, so distant metastasis estimates are imprecise and the comparisons have limited power; the absence of significant differences does not establish equivalence. The networks were trained from scratch with a single configuration chosen a priori, and the foundation model was used frozen with a linear read-out; other architectures, pre-training or fine-tuning might perform differently. Contours were assigned to primary and nodal tumour by structure name, and nodal contouring practice differed between centres, which affects our whole-disease models as well as the published network; we have not confirmed with the original authors how their released test images were prepared. Binary endpoints exclude patients censored before the horizon, although C-indices with censored patients kept gave the same conclusions. Validation in larger multi-centre cohorts with nodal contours is needed.
+
+## Conclusion
+A three-dimensional whole-disease CNN, a frozen CT foundation model and clinical variables were combined and compared with a published single-slice model and with a clinical baseline on public cohorts. Including the nodal tumour explained most of the image signal for distant metastasis, the clinical variables corrected the failure of the single-slice model for locoregional recurrence, and the foundation-model features added no information. No image-based model improved on clinical variables with whole-disease volume, and future image-based models should be required to do so.
+
+## Statements and Declarations
+
+### Competing interests
+The author has no relevant financial or non-financial interests to disclose.
+
+### Funding
+No funding was received for conducting this study.
+
+### Ethics approval
+This retrospective study used only de-identified data from public collections of The Cancer Imaging Archive, which were collected with institutional approval at the contributing centres. No further ethics approval or informed consent was required.
+
+### Data availability
+All data are publicly available from The Cancer Imaging Archive: Head-Neck-PET-CT (https://doi.org/10.7937/K9/TCIA.2017.8oje5q00) and HN1 (https://doi.org/10.7937/tcia.2019.8kap372n). The released images and weights of the published model are available from the repository of Mateus et al. (https://github.com/MaastrichtU-CDS/hn_cnn).
+
+### Code availability
+The code for preprocessing, model training, fusion, evaluation and all figures, and the trained weights of the three-dimensional CNN, are available at https://github.com/hash123shaikh/3D-CNN-Radiomics-for-HNC under the MIT licence.
+
+### Author contributions
+Hasan Shaikh conceived and designed the study, performed all analyses and wrote the manuscript.
+
+#FIGLEGEND 1 | Fig1.png | Architecture of the proposed model. a, Three-dimensional CNN trained from scratch on the whole gross disease: a 96³-voxel input at 2 mm with three channels (CT, primary GTV mask and nodal GTV mask), shown on the planning CT of an HN1 patient with the primary (red) and nodal (blue) GTVs. Four blocks of 3 × 3 × 3 convolution, batch normalisation, leaky rectified linear unit and max pooling (16 to 64 filters) are followed by global average pooling (GAP), a fully connected layer and a single output; 15 networks (five cross-validation folds × three seeds, trained for a fixed 80 epochs) provide the CNN score. b, Frozen CT foundation model (CT-FM): a 160³-voxel crop at 1 mm is encoded by a self-supervised SegResNet encoder, globally averaged to 512 features and reduced to eight principal components fitted on the training patients. c, Clinical variables. The three branches are combined by L2-regularised logistic regression to predict two-year distant metastasis, two-year locoregional recurrence and four-year overall survival.
+#FIGLEGEND 2 | Fig2.png | The published network's external test images include nodal tumour that its training images lack. a, Released images (left) and slices rebuilt from the raw contours from the primary GTV only (middle) or from all GTVs (right) for a Canadian training patient and an HN1 test patient, with the Dice overlap of the released tumour region with each rebuilt slice. b, Difference in Dice between the all-GTV and the primary slice for every patient in whom nodal tumour changes the largest axial cross-section by more than 10%; counts give the patients whose released image is closer to the all-GTV slice. c, Ratio of the tumour volume released with the images to our primary-GTV volume (grey) and all-GTV volume (blue), for patients with separately contoured nodes.
+#FIGLEGEND 3 | Fig3.png | External receiver operating characteristic curves in HN1. Published two-dimensional CNN (released weights and images; dashed), clinical model with whole-disease volume, three-dimensional CNN, proposed model (3D CNN, CT-FM and clinical variables) and proposed model with volume, for distant metastasis (a), locoregional recurrence (b) and overall survival (c). AUCs are given in the legends.
+#FIGLEGEND 4 | Fig4.png | External discrimination of all models, including the ablations (two-dimensional CNN of the published design retrained in our pipeline; three-dimensional CNN with the primary tumour only). AUC with 95% bootstrap confidence intervals in HN1 for distant metastasis (a), locoregional recurrence (b) and overall survival (c). Dashed line, published two-dimensional CNN; grey line, chance.
+#FIGLEGEND 5 | Fig5.png | Calibration and clinical utility in HN1. a, Observed against predicted risk in quartiles of predicted risk for the proposed model and the clinical model with whole-disease volume, both fitted in the development cohort. b, Decision curves (net benefit) for the same models, with the treat-all strategy (dotted) and treat-none (zero line).
+#FIGLEGEND 6 | Fig6.png | Risk stratification in HN1. Kaplan–Meier curves by tertile of the proposed model's predicted risk (tertiles set within the external cohort without reference to outcome; descriptive) for distant metastasis (a), locoregional recurrence (b) and overall survival (c). Events and patients per group in parentheses.
+#FIGLEGEND 7 | Fig7.png | Matched-input comparison and occlusion. a, External AUCs of the published network on its released HN1 images (which include nodal tumour), on HN1 slices of the primary tumour rebuilt with its released preprocessing code (matching its training input), and of the three-dimensional CNN and the proposed model. b, External AUCs of the three-dimensional CNN (the same 15 networks as in the main analysis) when HN1 is re-scored with the nodal or primary tumour removed, with only the masks or with only the CT. Error bars, 95% bootstrap confidence intervals.
+
+#TABLEDEF 1 | Characteristics of the development and external test cohorts.
+@COHORT
+#ENDTABLE
+
+#TABLEDEF 2 | Internal (five-fold cross-validation, development cohort) and external (HN1) AUC of all models. Differences are paired bootstrap estimates against the published network on its released HN1 images and against the clinical model with whole-disease volume. Holm-adjusted P values of the primary comparisons are given in the text; calibration in Online Resource 1, Table S1.
+@RESULTS
+#ENDTABLE

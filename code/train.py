@@ -11,6 +11,8 @@ Loss
   bce : weighted BCE on Mateus binary labels (only patients included at the horizon)
   cox : Cox partial likelihood on (time, event); ALL patients with follow-up, censored kept
 Selection: epoch with the best validation AUC (bce) or C-index (cox); predictions of that epoch are saved.
+           With --select last the final epoch is kept, so the validation fold is never used for model selection
+           (used for the revised proposed model; out-of-fold scores are then unbiased).
 
   python train.py --variant m2_masked --task DM --design cohort --fold 0 --seed 1 --loss bce
 """
@@ -134,8 +136,10 @@ def main():
     ap.add_argument('--fold', type=int, default=0); ap.add_argument('--seed', type=int, default=1)
     ap.add_argument('--loss', default='bce'); ap.add_argument('--epochs', type=int, default=0)
     ap.add_argument('--lr', type=float, default=1e-3)
+    ap.add_argument('--select', default='val', choices=['val', 'last'],
+                    help='val: keep the epoch with the best validation score; last: keep the final epoch (no validation-based selection)')
     a = ap.parse_args()
-    tag = f'{a.variant}__{a.task}__{a.design}{a.fold}__s{a.seed}__{a.loss}'
+    tag = f'{a.variant}__{a.task}__{a.design}{a.fold}__s{a.seed}__{a.loss}' + ('__last' if a.select == 'last' else '')
     out = W / 'preds' / f'{tag}.csv'
     if out.exists():
         return
@@ -211,16 +215,22 @@ def main():
                 if sum(evt[p] for p in ch) == 0: continue
                 l = cox_loss(o, torch.tensor([tim[p] for p in ch], device=DEV), torch.tensor([evt[p] for p in ch], device=DEV))
             opt.zero_grad(); scaler.scale(l).backward(); scaler.step(opt); scaler.update()
+        if a.select == 'last':
+            continue
         sv = score(va, predict(va))
         if ep >= 5 and sv > best:
             best, best_ep = sv, ep
             keep = predict(allp)
     if keep is None:
         keep = predict(allp)
+        if a.select == 'last' and va:
+            best, best_ep = score(va, keep[[allp.index(p) for p in va]]), epochs - 1
     part = {p: 'train' for p in tr}; part.update({p: 'val' for p in va}); part.update({p: 'test' for p in te})
     df = pd.DataFrame({'patient_id': allp, 'score': keep, 'part': [part.get(p, 'none') for p in allp]})
     out.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(out, index=False)
+    if a.select == 'last':                               # keep weights for the occlusion analysis
+        (W / 'weights').mkdir(exist_ok=True); torch.save(model.state_dict(), W / 'weights' / f'{tag}.pt')
     s_te = score(te if a.loss == 'cox' else [p for p in te if T.at[p, f'{a.task}_incl']],
                  df.set_index('patient_id').loc[te if a.loss == 'cox' else [p for p in te if T.at[p, f'{a.task}_incl']], 'score'].values)
     print(f'{tag}: val {best:.3f} @ep{best_ep}  test {s_te:.3f}  ({time.time() - t0:.0f}s)', flush=True)

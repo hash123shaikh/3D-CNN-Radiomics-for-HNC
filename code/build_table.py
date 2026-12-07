@@ -8,9 +8,9 @@ import json, sys
 from pathlib import Path
 import numpy as np, pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-from hncdata.clinical import compute_labels, encode_clinical   # noqa: E402
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / '1_Idea'))
+from hnc_popgraph.data.clinical import compute_labels, encode_clinical   # noqa: E402
 
 rows = {}
 for ds in ['HNPET', 'MAASTRO']:
@@ -29,7 +29,7 @@ for ds in ['HNPET', 'MAASTRO']:
             rows[p].update({f'clin_{c}': v for c, v in r.items()})
 T = pd.DataFrame(rows.values()).set_index('patient_id')
 
-sp = ROOT / 'splits'
+sp = ROOT / '1_Idea' / 'outputs' / 'splits'
 for task in ['LR', 'DM', 'OS']:
     s = json.load(open(sp / f'MATEUS_COHORT_{task}.json'))
     T[f'{task}_cohort'] = ''
@@ -39,7 +39,7 @@ for task in ['LR', 'DM', 'OS']:
     for k in range(1, 6):
         f = json.load(open(sp / f'MATEUS_CV_{task}_fold{k}.json'))
         T.loc[f['val'], f'{task}_cvfold'] = k          # fold k: these patients are the validation fold
-out = ROOT / 'work' / 'table.csv'
+out = ROOT / '2_Idea' / 'work' / 'table.csv'
 out.parent.mkdir(parents=True, exist_ok=True)
 T.to_csv(out)
 print(T.shape)

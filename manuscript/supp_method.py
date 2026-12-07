@@ -1,0 +1,223 @@
+"""Supplementary Information of the method paper: detailed results and TRIPOD+AI / CLAIM 2024 checklists."""
+from pathlib import Path
+import pandas as pd
+from tables_method import ORDER, NAME
+
+W = Path(__file__).resolve().parents[1] / 'work'
+f2 = lambda x: f'{x:.2f}'; f3 = lambda x: f'{x:.3f}'
+
+
+def extra_refs():
+    return []
+
+
+def calib_table():
+    R = pd.read_csv(W / 'fusion_results.csv')
+    rows = [['Endpoint', 'Model', 'External AUC (95% CI)', 'Brier score', 'Calibration intercept', 'Calibration slope', 'Mean predicted risk', 'Observed risk', 'Events / n']]
+    for t in ['DM', 'LR', 'OS']:
+        for m in ORDER[1:]:
+            x = R[(R.task == t) & (R.model == m)].iloc[0]
+            rows.append([t, NAME.get(m, m), f'{x.external_auc:.3f} ({x.lo:.2f}–{x.hi:.2f})', f3(x.brier), f2(x.calib_intercept), f2(x.calib_slope), f3(x.mean_pred), f3(x.observed), f'{int(x.events)} / {int(x.n)}'])
+    return rows
+
+
+def cindex_table():
+    R = pd.read_csv(W / 'fusion_results.csv')
+    rows = [['Model', 'DM', 'LR', 'OS']]
+    for m in ORDER:
+        rows.append([NAME.get(m, m)] + [f3(R[(R.task == t) & (R.model == m)].external_cindex.iloc[0]) for t in ['DM', 'LR', 'OS']])
+    return rows
+
+
+def km_table():
+    K = pd.read_csv(W / 'fusion_km.csv')
+    rows = [['Endpoint', 'Log-rank P (HN1 tertiles)', 'Cut-points fixed in development (predicted risk)', 'HN1 patients per group with development cut-points (low / intermediate / high)']]
+    for _, r in K.iterrows():
+        rows.append([r.task, f'{r.logrank_p:.2g}', f'{r.canada_cut_low:.3f}, {r.canada_cut_high:.3f}',
+                     f'{int(r.n_low_canada_cuts)} / {int(r.n_mid_canada_cuts)} / {int(r.n_high_canada_cuts)}'])
+    return rows
+
+
+def settings_table():
+    return [['Component', 'Setting'],
+            ['3D CNN input', '96³ voxels at 2 mm; channels: CT (−50 to 300 HU, scaled to [0, 1]), primary GTV mask, nodal GTV mask; centred on the whole gross disease'],
+            ['3D CNN architecture', '4 × [Conv 3×3×3, BatchNorm, LeakyReLU (0.01), MaxPool 2³]; 16, 32, 32, 64 filters; global average pooling; FC 32, dropout 0.3; FC 1'],
+            ['3D CNN training', 'Weighted binary cross-entropy; AdamW, lr 10⁻³, weight decay 10⁻⁴; batch 16; 80 epochs; mixed precision; flips and shifts ≤ 3 voxels; fixed 80 epochs, final weights kept (no selection on the held-out fold); seeds 1–3 per fold (15 networks per endpoint)'],
+            ['CT-FM', 'project-lighter/ct_fm_feature_extractor (SegResNet encoder), frozen; 160³ crop at 1 mm; HU −1,024 to 2,048 scaled to [0, 1]; global average of last feature map (512); PCA to 8 components fitted on training patients'],
+            ['Clinical variables', 'Age; sex; T1–T4; N0–N3; HPV positive / negative / unknown; oropharynx; larynx; concurrent chemotherapy (16 coded variables)'],
+            ['Fusion', 'Standardisation; L2 logistic regression; C ∈ {0.01, 0.03, 0.1, 0.3, 1, 3, 10} by inner stratified 5-fold CV (AUC)'],
+            ['Evaluation', 'Internal: 5-fold CV over the development cohort (original folds); external: HN1, once; bootstrap 4,000 resamples'],
+            ['Software', 'Python 3.10; PyTorch 2.3.1 (CUDA 11.8); MONAI 1.3.2; scikit-learn 1.5.1; lifelines 0.29.0; NumPy 1.26.4; SciPy 1.13.1'],
+            ['Code', 'https://github.com/hash123shaikh/3D-CNN-Radiomics-for-HNC (fusion_model.py, train.py, fm_features.py, fusion_figures.py, fig_architecture.py)']]
+
+
+def audit_table():
+    S = pd.read_csv(W / 'rev_audit_shape.csv', index_col=0); S = S[S.differs]
+    M = pd.read_csv(W / 'mateus_mask_audit.csv', index_col=0); M = M[M.vol_nodal > 0]
+    rows = [['Centre', 'Patients audited', 'Closer to all-GTV slice', 'Median Dice, primary / all-GTV', 'Patients with nodal GTV', 'Released / our primary volume (median)', 'Released / our whole-disease volume (median)']]
+    for c in ['HGJ', 'CHUS', 'HMR', 'CHUM', 'HN1']:
+        g = S[S.centre == c]; m = M[M.centre == c]
+        rows.append([c, str(len(g)), str(int((g.dice_all > g.dice_primary).sum())), f'{g.dice_primary.median():.2f} / {g.dice_all.median():.2f}',
+                     str(len(m)), f2((m.their_cm3 / m.vol_primary).median()), f2((m.their_cm3 / m.vol_whole).median())])
+    return rows
+
+
+def erase_table():
+    R = pd.read_csv(W / 'ri2_paired.csv'); C = pd.read_csv(W / 'rf_contrast.csv')
+    nm = {'nodes_d2': 'nodes erased', 'area_control': 'same area erased from primary boundary'}
+    rows = [['Endpoint', 'Input', 'AUC', 'Reference AUC', 'Difference (95% CI)']]
+    for t in ['DM', 'LR', 'OS']:
+        for k in ['nodes_d2', 'area_control']:
+            x = R[(R.analysis == 'HN1 released image') & (R.task == t) & (R.input == k)].iloc[0]
+            rows.append([t, nm[k], f3(x.auc), f'{x.auc_ref:.3f} (released)', f'{x.delta:+.3f} ({x.lo:+.3f} to {x.hi:+.3f})'])
+        c = C[C.task == t].iloc[0]
+        rows.append([t, 'rebuilt slices: primary GTV vs all GTVs', f3(c.auc_primary), f'{c.auc_all:.3f} (all GTVs)', f'{-c.delta:+.3f} ({-c.hi:+.3f} to {-c.lo:+.3f})'])
+    return rows
+
+
+TRIPOD = [
+    ('Title and abstract', None),
+    ('1', 'Title', 'Yes', 'Title (deep learning, CT, outcome prediction, head and neck cancer)'),
+    ('2', 'Abstract', 'Yes', 'Unstructured abstract (journal format)'),
+    ('Introduction', None),
+    ('3a', 'Healthcare context and rationale', 'Yes', 'Introduction, paragraphs 1–2'),
+    ('3b', 'Target population, intended purpose and users', 'Partly', 'Introduction; research model, users not specified'),
+    ('3c', 'Known health inequalities', 'No', 'Not addressed'),
+    ('4', 'Objectives', 'Yes', 'Introduction, last paragraph'),
+    ('Methods', None),
+    ('5a', 'Data sources and representativeness', 'Yes', 'Materials and methods, Data and endpoints; Table 1'),
+    ('5b', 'Dates of data collection and follow-up', 'No', 'Given in the collection reports'),
+    ('6a', 'Setting, number and location of centres', 'Yes', 'Statements and Declarations (ethics approval)'),
+    ('6b', 'Eligibility criteria', 'Yes', 'Statements and Declarations (ethics approval)'),
+    ('6c', 'Treatments received and their handling', 'Partly', 'Concurrent chemotherapy as a predictor; Table 1'),
+    ('7', 'Data pre-processing and quality checking', 'Yes', 'Image processing; 3D CNN; Foundation-model features'),
+    ('8a', 'Outcome definition and time horizon', 'Yes', 'Statements and Declarations (ethics approval)'),
+    ('8b', 'Qualifications of outcome assessors', 'n/a', 'Outcomes from the clinical records of the collections'),
+    ('8c', 'Blinding of outcome assessment', 'Partly', 'Recorded independently of this study'),
+    ('9a', 'Choice of initial predictors', 'Yes', 'Introduction; Clinical variables and fusion'),
+    ('9b', 'Definition of predictors', 'Yes', 'Methods; Table S4'),
+    ('9c', 'Qualifications of predictor assessors', 'Partly', 'GTVs by the treating centres; experience not documented'),
+    ('10', 'Sample size', 'Yes', 'Fixed by the public collections; events in Data and endpoints and Table 1'),
+    ('11', 'Missing data', 'Partly', 'Four patients without processable images excluded; HPV unknown as a category'),
+    ('12a', 'Use and partitioning of data', 'Yes', 'Evaluation'),
+    ('12b', 'Handling of predictors', 'Yes', 'Clinical variables and fusion (standardisation, PCA)'),
+    ('12c', 'Model type, building steps, tuning, internal validation', 'Yes', 'Methods; Table S4'),
+    ('12d', 'Heterogeneity across clusters', 'Partly', 'Calibration shift between cohorts reported; centre-level analyses not performed'),
+    ('12e', 'Performance measures and model comparison', 'Yes', 'Evaluation'),
+    ('12f', 'Model updating', 'n/a', 'Not performed; need for recalibration discussed'),
+    ('12g', 'Calculation of predictions in evaluation', 'Yes', '3D CNN (fold-model averaging); Clinical variables and fusion'),
+    ('13', 'Class imbalance', 'Yes', 'Weighted loss (3D CNN)'),
+    ('14', 'Fairness', 'No', 'Not assessed'),
+    ('15', 'Model output and thresholds', 'Yes', 'Predicted risk; tertiles for stratification (Fig. 6)'),
+    ('16', 'Differences between development and evaluation data', 'Yes', 'Table 1; Calibration and clinical utility'),
+    ('Open science', None),
+    ('17', 'Ethical approval', 'Yes', 'Statements and Declarations (ethics approval)'),
+    ('18a', 'Funding', 'Yes', 'Funding'),
+    ('18b', 'Conflicts of interest', 'Yes', 'Competing interests'),
+    ('18c', 'Protocol', 'No', 'No protocol prepared'),
+    ('18d', 'Registration', 'No', 'Not registered'),
+    ('18e', 'Data sharing', 'Yes', 'Data availability'),
+    ('18f', 'Code sharing', 'Yes', 'Code availability'),
+    ('19', 'Patient and public involvement', 'No', 'None'),
+    ('Results', None),
+    ('20a', 'Flow of participants', 'Partly', 'Data and endpoints; no flow diagram'),
+    ('20b', 'Characteristics of participants', 'Yes', 'Table 1'),
+    ('20c', 'Comparison of development and evaluation data', 'Yes', 'Table 1'),
+    ('21', 'Participants and events in each analysis', 'Yes', 'Data and endpoints; Table S1'),
+    ('22', 'Full model specification', 'Yes', 'Methods; Table S4; code repository with trained weights'),
+    ('23a', 'Performance with confidence intervals', 'Yes', 'Table 2; Figs. 2–5; Tables S1, S2 and S6'),
+    ('23b', 'Heterogeneity in performance across clusters', 'Partly', 'Development versus external cohort only'),
+    ('24', 'Model updating results', 'n/a', 'No updating performed'),
+    ('Discussion', None),
+    ('25', 'Interpretation', 'Yes', 'Discussion, paragraphs 1–3'),
+    ('26', 'Limitations', 'Yes', 'Discussion, last paragraph'),
+    ('27a', 'Handling of poor-quality or missing input data', 'Partly', 'Discussion (contouring practice)'),
+    ('27b', 'User interaction and required expertise', 'Partly', 'Requires radiotherapy GTV contours'),
+    ('27c', 'Next steps for future research', 'Yes', 'Discussion; Conclusion'),
+]
+
+CLAIM = [
+    ('Title and abstract', None),
+    ('1', 'Identification as an AI study, with category of technology', 'Yes', 'Title; Abstract'),
+    ('2', 'Summary of design, methods, results and conclusions', 'Yes', 'Unstructured abstract (journal format)'),
+    ('Introduction', None),
+    ('3', 'Background, intended use and role of the AI approach', 'Yes', 'Introduction'),
+    ('4', 'Aims, objectives and hypotheses', 'Yes', 'Introduction, last paragraph'),
+    ('Methods', None),
+    ('5', 'Prospective or retrospective study', 'Yes', 'Data and endpoints (retrospective)'),
+    ('6', 'Study goal', 'Yes', 'Introduction'),
+    ('7', 'Data sources', 'Yes', 'Data and endpoints; Data availability'),
+    ('8', 'Inclusion and exclusion criteria', 'Yes', 'Statements and Declarations (ethics approval)'),
+    ('9', 'Data pre-processing', 'Yes', 'Image processing; 3D CNN; Foundation-model features'),
+    ('10', 'Selection of data subsets', 'Yes', '3D CNN (whole-disease crop); Foundation-model features'),
+    ('11', 'De-identification methods', 'Yes', 'De-identified by the archive'),
+    ('12', 'Handling of missing data', 'Partly', 'HPV unknown as a category; four exclusions'),
+    ('13', 'Image acquisition protocol', 'Partly', 'Collection reports referenced'),
+    ('14', 'Definition of the reference standard', 'Yes', 'Statements and Declarations (ethics approval)'),
+    ('15', 'Rationale for the reference standard', 'Yes', 'Endpoints of the published model'),
+    ('16', 'Source of reference standard annotations', 'Yes', 'Clinical follow-up of the collections'),
+    ('17', 'Annotation of the test set', 'Yes', 'Image processing'),
+    ('18', 'Inter- and intrarater variability', 'No', 'One contour set per patient'),
+    ('19', 'Assignment of data to partitions', 'Yes', 'Evaluation'),
+    ('20', 'Level at which partitions are disjoint', 'Yes', 'Patient and centre level'),
+    ('21', 'Intended sample size', 'Partly', 'Fixed by the collections'),
+    ('22', 'Detailed description of the model', 'Yes', 'Fig. 1; Methods; Table S4'),
+    ('23', 'Software libraries, frameworks and packages', 'Yes', 'Evaluation (software); Table S4'),
+    ('24', 'Initialisation of model parameters', 'Partly', 'Random initialisation (seeds 1–3); CT-FM pre-trained and frozen'),
+    ('25', 'Details of the training approach', 'Yes', '3D CNN (training)'),
+    ('26', 'Method of selecting the final model', 'Yes', 'Fixed final epoch (no selection); inner CV for fusion'),
+    ('27', 'Ensembling techniques', 'Yes', 'Averaging of five fold models'),
+    ('28', 'Metrics of model performance', 'Yes', 'Evaluation'),
+    ('29', 'Statistical measures of significance and uncertainty', 'Yes', 'Evaluation (bootstrap)'),
+    ('30', 'Robustness or sensitivity analysis', 'Partly', 'Comparators and matched-input analysis; no hyperparameter sensitivity'),
+    ('31', 'Methods for explainability or interpretability', 'Yes', 'Occlusion (Fig. 7b)'),
+    ('32', 'Evaluation on internal data', 'Yes', 'Internal validation; Table 2'),
+    ('33', 'Testing on external data', 'Yes', 'HN1'),
+    ('34', 'Clinical trial registration', 'n/a', 'Not a clinical trial'),
+    ('Results', None),
+    ('35', 'Numbers of patients included and excluded', 'Yes', 'Statements and Declarations (ethics approval)'),
+    ('36', 'Characteristics of cases in each partition', 'Yes', 'Table 1'),
+    ('37', 'Performance metrics with statistical uncertainty', 'Yes', 'Table 2; Figs. 2–6; Tables S1–S3 and S6'),
+    ('38', 'Estimates of diagnostic performance', 'Partly', 'Risk groups (Fig. 6); no sensitivity or specificity at a threshold'),
+    ('39', 'Failure analysis of incorrectly classified cases', 'Partly', 'Occlusion; calibration shift'),
+    ('Discussion', None),
+    ('40', 'Study limitations', 'Yes', 'Discussion, last paragraph'),
+    ('41', 'Implications for practice', 'Yes', 'Discussion, paragraph 3; Conclusion'),
+    ('Other information', None),
+    ('42', 'Protocol or additional technical details', 'Yes', 'Online Resource 1'),
+    ('43', 'Availability of software, model and data', 'Yes', 'Data, code and trained 3D CNN weights public'),
+    ('44', 'Sources of funding and role of funders', 'Yes', 'Funding (none)'),
+]
+
+
+def checklist_rows(items):
+    rows = [['Item', 'Topic', 'Reported', 'Location / comment']]
+    for it in items:
+        rows.append([f'*{it[0]}*', '', '', ''] if it[1] is None else list(it))
+    return rows
+
+
+def counts(items):
+    c = pd.Series([i[2] for i in items if i[1] is not None]).value_counts()
+    return {k: int(c.get(k, 0)) for k in ['Yes', 'Partly', 'No', 'n/a']}
+
+
+def blocks(order):
+    ct, cc = counts(TRIPOD), counts(CLAIM)
+    return [
+        ('table', 'Table S1', 'External discrimination and calibration in HN1 of all models fitted in the development cohort.', calib_table(),
+         'Brier score and mean predicted risk use the predicted probabilities of each model; the published network outputs are not calibrated probabilities for HN1 and are omitted. Calibration intercept and slope from logistic recalibration of the outcome on the logit of predicted risk (ideal 0 and 1).'),
+        ('table', 'Table S2', "External Harrell's C-index in HN1 (time to event, censored patients kept).", cindex_table(), None),
+        ('table', 'Table S3', 'Risk groups of the proposed model.', km_table(),
+         'Fig. 6 uses outcome-blind tertiles of predicted risk within HN1, because the development cut-points produced unbalanced groups in HN1.'),
+        ('table', 'Table S4', 'Model settings and software.', settings_table(), None),
+        ('table', 'Table S5', 'Audit of the released images of the published network: patients in whom nodal tumour changes the largest axial cross-section by more than 10%, and released tumour volumes in patients with separately contoured nodes.', audit_table(), None),
+        ('table', 'Table S6', 'Published network (released weights) in HN1: released images with nodes or the same area of primary tumour erased, and slices rebuilt with the released preprocessing code.', erase_table(),
+         'Paired differences with 95% bootstrap confidence intervals (4,000 resamples).'),
+        ('h2', 'Note S1: Reporting guidelines'),
+        ('p', f'The study was reported following TRIPOD+AI (Collins et al., 2024) and CLAIM 2024 (Tejani et al., 2024). Of the TRIPOD+AI items, {ct["Yes"]} were reported, '
+              f'{ct["Partly"]} partly reported, {ct["No"]} not reported and {ct["n/a"]} not applicable; of the CLAIM 2024 items, {cc["Yes"]}, {cc["Partly"]}, {cc["No"]} and {cc["n/a"]}. '
+              'Items not met concern mainly imaging protocol details, contour variability, the absence of a protocol or registration, and fairness.'),
+        ('table', 'Table S7', 'TRIPOD+AI checklist. Reported: Yes, Partly, No or n/a (not applicable).', checklist_rows(TRIPOD), None),
+        ('table', 'Table S8', 'CLAIM 2024 checklist.', checklist_rows(CLAIM), None),
+    ]

@@ -38,13 +38,15 @@ for ax, (t, tl), tg in zip(axs, TASKS, 'abc'):
 plt.savefig(O / 'P2_Fig2_roc.png', dpi=300, bbox_inches='tight'); plt.close()
 
 # ---------------------------------------------------------------- Fig 3: forest plot of external AUC
-order = ['Published CNN (Mateus et al.)', 'Clinical', 'Clinical + volume', '3D CNN', 'CT-FM', '3D CNN + CT-FM', PROP, 'Proposed + volume']
-lab = ['Published 2D CNN (released)', 'Clinical', 'Clinical + volume', '3D CNN', 'CT-FM probe', '3D CNN + CT-FM', '3D CNN + CT-FM + clinical', '  + whole-disease volume']
-fig, axs = plt.subplots(1, 3, figsize=(7.2, 3.0), sharey=True, gridspec_kw={'wspace': .28})
+order = ['Published CNN (Mateus et al.)', 'Clinical', 'Clinical + volume', '2D CNN (retrained)', '3D CNN, primary only', '3D CNN', 'CT-FM',
+         '3D CNN + CT-FM', 'Clinical + 3D CNN', PROP, 'Proposed + volume']
+lab = ['Published 2D CNN (released)', 'Clinical', 'Clinical + volume', '2D CNN, primary (retrained)', '3D CNN, primary only', '3D CNN, whole disease',
+       'CT-FM', '3D CNN + CT-FM', 'Clinical + 3D CNN', '3D CNN + CT-FM + clinical', '  + whole-disease volume']
+fig, axs = plt.subplots(1, 3, figsize=(7.2, 3.6), sharey=True, gridspec_kw={'wspace': .28})
 for ax, (t, tl), tg in zip(axs, TASKS, 'abc'):
     r = R[R.task == t].set_index('model').loc[order]
     for i, (m, row) in enumerate(r.iterrows()):
-        c = '#7f7f7f' if i == 0 else ('#2e8b57' if m in (PROP, 'Proposed + volume') else '#2f6db3' if 'CNN' in m or 'FM' in m else '#c46a1b')
+        c = '#7f7f7f' if i == 0 else ('#2e8b57' if m in (PROP, 'Proposed + volume') else '#c46a1b' if m.startswith('Clinical') and m != 'Clinical + 3D CNN' else '#2f6db3')
         ax.errorbar(row.external_auc, -i, xerr=[[row.external_auc - row.lo], [row.hi - row.external_auc]], fmt='o', color=c, ms=3.8, capsize=1.8, lw=.9)
         ax.text(1.01, -i, f'{row.external_auc:.2f}', va='center', fontsize=5.6, transform=ax.get_yaxis_transform())
     ax.axvline(r.external_auc.iloc[0], color='#7f7f7f', ls='--', lw=.7); ax.axvline(.5, color='#ccc', lw=.6)
@@ -105,10 +107,10 @@ from matplotlib.patches import Patch
 ax.legend(handles=[Patch(color=c, label=l) for c, l in [('#bdbdbd', 'Published, released test images'), ('#7f7f7f', 'Published, primary-only test slices'),
           ('#2f6db3', '3D CNN'), ('#2e8b57', '3D CNN + CT-FM + clinical')]], frameon=False, fontsize=5.8, loc='upper right')
 ax.set_title('Matched-input comparison', fontsize=8)
-ax = axs[1]; tag(ax, 'b'); Oc = pd.read_csv(W / 'occlusion3d.csv'); ords = ['intact', 'no_nodes', 'no_primary', 'masks_only', 'ct_only']
+ax = axs[1]; tag(ax, 'b'); Oc = pd.read_csv(W / 'occlusion_fixed.csv'); ords = ['intact', 'no_nodes', 'no_primary', 'masks_only', 'ct_only']
 for i, (t, c) in enumerate([('DM', '#1f5fa8'), ('LR', '#b5482d'), ('OS', '#2e8b57')]):
     d = Oc[Oc.task == t].set_index('input').loc[ords]; x = np.arange(5) + (i - 1) * .26
-    ax.bar(x, d.auc_ens, .24, color=c, label=t); ax.errorbar(x, d.auc_ens, yerr=[d.auc_ens - d.lo, d.hi - d.auc_ens], fmt='none', ecolor='k', lw=.5, capsize=1.2)
+    ax.bar(x, d.auc, .24, color=c, label=t); ax.errorbar(x, d.auc, yerr=[d.auc - d.lo, d.hi - d.auc], fmt='none', ecolor='k', lw=.5, capsize=1.2)
 ax.axhline(.5, color='#999', ls='--', lw=.6); ax.set_xticks(range(5)); ax.set_xticklabels(['Intact', 'No\nnodes', 'No\nprimary', 'Masks\nonly', 'CT\nonly'], fontsize=6.5)
 ax.set_ylim(0, 1.08); ax.set_ylabel('External AUC (HN1)'); ax.legend(frameon=False, fontsize=6.3, ncol=3, loc='upper center'); ax.set_title('Occlusion of the 3D CNN input', fontsize=8)
 plt.savefig(O / 'P2_Fig6_matched_occlusion.png', dpi=300, bbox_inches='tight'); plt.close()

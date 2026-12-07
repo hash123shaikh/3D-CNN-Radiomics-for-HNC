@@ -67,7 +67,7 @@ A CUDA GPU is needed for network training and the foundation-model features. Eac
 | 17 | `rebuild_faithful.py` | rebuild of the released images following the released preprocessing code |
 | 18 | `oof_edits.py` | controlled edits evaluated on held-out folds and HN1 |
 | 19 | `released_interventions2.py` | erasure margins, area- and tip-matched controls, placebo by centre, interaction tests, audit sweep and null, C-index |
-| 20 | `fusion_model.py`, `fusion_figures.py`, `fig_architecture.py` | method paper: 3D whole-disease CNN + CT-FM + clinical fusion, evaluation and figures (`figures/method_paper/`) |
+| 20 | `train_fixed_epoch.sh`, `fusion_model.py`, `occlusion_fixed.py`, `fusion_figures.py`, `fig_architecture.py` | method paper: fixed-epoch 3D whole-disease CNN (3 seeds), CT-FM + clinical fusion, ablations, Holm-adjusted comparisons, occlusion and figures (`figures/method_paper/`) |
 | – | `figures.py`, `ms_figures.py`, `ms_figures2.py` | figures |
 
 The data-handling package `hncdata/` reads the DICOM data and clinical tables and handles the following:
@@ -95,3 +95,12 @@ The data-handling package `hncdata/` reads the DICOM data and clinical tables an
 
 MIT. The data remain subject to the licences of The Cancer Imaging Archive collections and of the released
 Mateus et al. repository.
+
+## Trained weights
+
+`weights/m6_whole_ctx__{DM,LR,OS}__cv{1-5}__s{1-3}__bce__last.pt` are the 45 trained three-dimensional whole-disease CNNs
+(final epoch of fixed 80-epoch training; `train.CNN3D(3)`), used by `fusion_model.py` and `occlusion_fixed.py`.
+
+## Peer-review rounds
+
+`review_rounds/Round_NN.pdf` contains each internal review round: reviewer verdicts, the author response and the full reviews.
