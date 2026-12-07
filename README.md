@@ -1,6 +1,6 @@
-# Re-evaluation of a deep learning model for predicting head and neck cancer outcomes from CT
+# Three-dimensional deep learning and foundation-model features for predicting head and neck cancer outcomes from CT
 
-Code for a re-analysis of the CT convolutional neural network of Mateus et al. (*Sci. Rep.* 13, 18176, 2023) for
+Code for a three-dimensional whole-disease CNN combined with CT foundation-model (CT-FM) features and clinical variables, compared with the CT convolutional neural network of Mateus et al. (*Sci. Rep.* 13, 18176, 2023), for
 distant metastasis (DM), locoregional recurrence (LR) and overall survival (OS) in head and neck cancer. The analysis
 uses the raw three-dimensional CT and radiotherapy structure sets of the same 431 patients from five centres. It
 covers four parts:
