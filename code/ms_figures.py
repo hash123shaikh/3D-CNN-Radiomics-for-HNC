@@ -64,7 +64,7 @@ for i, t in enumerate(['DM', 'OS', 'LR']):
     ax.errorbar(x, d.auc, yerr=[d.auc - d.lo, d.hi - d.auc], fmt='none', ecolor='k', lw=.6, capsize=2)
 ax.axhline(.5, color='grey', ls='--', lw=.7); ax.set_xticks(range(3)); ax.set_xticklabels(['DM', 'OS', 'LR']); ax.set_ylim(0, 1.05)
 ax.set_ylabel('External AUC (HN1)'); ax.set_title('Published models on rebuilt HN1 slices', fontsize=8)
-plt.savefig(O / 'Fig1.png', dpi=300, bbox_inches='tight'); plt.close()
+plt.savefig(O / 'Fig1_v1.png', dpi=300, bbox_inches='tight'); plt.close()
 
 # ---------------- Figure 2: published model probes ----------------
 D = pd.read_csv(W / 'published_cnn.csv')
@@ -83,7 +83,7 @@ for i, t in enumerate(['DM', 'OS', 'LR']):
     ax.bar(x, d.auc, w, color=C[t], label=t); ax.errorbar(x, d.auc, yerr=[d.auc - d.lo, d.hi - d.auc], fmt='none', ecolor='k', lw=.6, capsize=1.5)
 ax.axhline(.5, color='grey', ls='--', lw=.7); ax.set_xticks(range(len(order))); ax.set_xticklabels(lab); ax.set_ylim(0, 1.1)
 ax.set_ylabel('External AUC (HN1)'); ax.legend(ncol=3, frameon=False, loc='upper center', title=None)
-plt.savefig(O / 'Fig2.png', dpi=300, bbox_inches='tight'); plt.close()
+plt.savefig(O / 'EditsStrip.png', dpi=300, bbox_inches='tight'); plt.close()
 
 # ---------------- Figure 3: centre audit and size-outcome ----------------
 Image.open(W / 'fig_audit_or.png').save(O / 'Fig3_src.png')
@@ -103,7 +103,7 @@ for y, (t, name, o, lo, hi) in enumerate(rows):
 ax[1].axvline(1, color='grey', ls='--', lw=.7); ax[1].set_xscale('log'); ax[1].set_xlim(.4, 20)
 ax[1].set_yticks([-y for y in range(len(rows))]); ax[1].set_yticklabels([f'{t}  {n}' for t, n, *_ in rows], fontsize=7)
 ax[1].set_xlabel('Odds ratio per doubling\nof whole-disease volume'); ax[1].set_xticks([.5, 1, 2, 5, 10]); ax[1].set_xticklabels(['0.5', '1', '2', '5', '10']); tag(ax[1], 'b')
-plt.savefig(O / 'Fig3.png', dpi=300, bbox_inches='tight'); plt.close()
+plt.savefig(O / 'Fig4.png', dpi=300, bbox_inches='tight'); plt.close()
 
 # ---------------- Figure 4: learned representations + occlusion ----------------
 R = pd.read_csv(W / 'results.csv'); R = R[(R.design == 'cv') & (R.loss == 'bce')]
@@ -138,7 +138,7 @@ for i, t in enumerate(['DM', 'OS', 'LR']):
     ax.bar(x, d.auc_ens, w, color=C[t], label=t); ax.errorbar(x, d.auc_ens, yerr=[d.auc_ens - d.lo, d.hi - d.auc_ens], fmt='none', ecolor='k', lw=.6, capsize=1.5)
 ax.axhline(.5, color='grey', ls='--', lw=.7); ax.set_xticks(range(5)); ax.set_xticklabels(labs, fontsize=7); ax.set_ylim(0, 1.1)
 ax.set_ylabel('External AUC (HN1)'); ax.legend(ncol=3, frameon=False, loc='upper center', fontsize=7)
-plt.savefig(O / 'Fig4.png', dpi=300, bbox_inches='tight'); plt.close()
+plt.savefig(O / 'Fig5.png', dpi=300, bbox_inches='tight'); plt.close()
 
 # ---------------- Figure 5: disease extent ----------------
 G2 = pd.read_csv(W / 'geometry2.csv', index_col=0); TT = T.loc[T.index.intersection(G2.index)]; fe = G2.loc[TT.index, 'feret']
@@ -158,5 +158,5 @@ for k, (mname, col) in enumerate([('N stage', '#999'), ('whole volume', '#1f5fa8
     a.plot(np.arange(5) + (k - 1) * .2, v, 'o', ms=4, color=col, label=mname.replace('Feret extent', 'Extent').capitalize())
 a.set_xticks(range(5)); a.set_xticklabels(cs, fontsize=7); a.set_ylabel('Held-out C-index (DM)'); a.set_ylim(.5, .95); a.axhline(.5, color='grey', lw=.6)
 a.legend(fontsize=6.5, frameon=False, loc='upper left'); a.set_title('Leave-one-centre-out', fontsize=7.5)
-plt.savefig(O / 'Fig5.png', dpi=300, bbox_inches='tight'); plt.close()
+plt.savefig(O / 'SuppFig2.png', dpi=300, bbox_inches='tight'); plt.close()
 print('ms figures done', ex_c, ex_h)

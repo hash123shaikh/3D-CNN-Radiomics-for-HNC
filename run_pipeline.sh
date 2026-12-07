@@ -24,4 +24,7 @@ python occlusion3d.py                  # 11  occlusion of the 3D whole-disease n
 python final_checks.py                 # 12  paired comparison, leave-one-centre-out, multiplicity
 python revision_checks.py              # 13  rebuild validation, minimum detectable difference, all geometry, MIL
 python revision_checks2.py             # 14  shape-based audit of the released images
-python figures.py; python ms_figures.py
+python released_interventions.py       # 16  edits of the released images, placebo in Canada, the seven events
+python matrix2x2.py                    # 15  train x test tumour-definition matrix (GPU)
+python matrix_analysis.py
+python figures.py; python ms_figures.py; python ms_figures2.py

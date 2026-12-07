@@ -1,0 +1,8 @@
+patient_id,N,separate_nodes,whole_volume_cm3,pct_released,pct_nodes_removed,pct_area_control,pct_rebuilt_primary,pct_rebuilt_all
+HN1046,2,True,16.3,71.6,70.6,67.6,23.5,18.6
+HN1060,2,True,70.8,79.4,76.5,72.5,92.2,91.2
+HN1079,2,True,45.5,96.1,74.5,97.1,21.6,95.1
+HN1429,2,True,50.2,89.2,17.6,92.2,23.5,88.2
+HN1519,2,True,244.2,100.0,99.0,97.1,98.0,99.0
+HN1648,2,True,101.6,89.2,46.1,87.3,57.8,89.2
+HN1793,2,True,152.1,98.0,96.1,99.0,52.9,99.0
