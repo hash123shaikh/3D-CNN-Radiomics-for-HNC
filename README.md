@@ -37,7 +37,7 @@ The patient selection, binary endpoints and the cohort split and cross-validatio
 
 ```bash
 conda create -n hnc3d python=3.10 && conda activate hnc3d
-pip install -r requirements.txt
+pip install -r requirements.txt               # or: conda env create -f environment.yml
 pip install --no-deps lighter-zoo==0.1.3      # CT-FM feature extractor
 ```
 
@@ -67,7 +67,7 @@ A CUDA GPU is needed for network training and the foundation-model features. Eac
 | 17 | `rebuild_faithful.py` | rebuild of the released images following the released preprocessing code |
 | 18 | `oof_edits.py` | controlled edits evaluated on held-out folds and HN1 |
 | 19 | `released_interventions2.py` | erasure margins, area- and tip-matched controls, placebo by centre, interaction tests, audit sweep and null, C-index |
-| 20 | `train_fixed_epoch.sh`, `fusion_model.py`, `occlusion_fixed.py`, `cox_sensitivity.py`, `fusion_figures.py`, `fig_architecture.py` | method paper: fixed-epoch 3D whole-disease CNN (3 seeds), CT-FM + clinical fusion, ablations (2D and 3D, primary only, all GTVs, masks only), penalised Cox sensitivity analysis, Holm-adjusted comparisons, occlusion and figures (`figures/method_paper/`) |
+| 20 | `train_fixed_epoch.sh`, `fusion_model.py`, `occlusion_fixed.py`, `cox_sensitivity.py`, `round3_checks.py`, `fusion_figures.py`, `fig_architecture.py` | method paper: fixed-epoch 3D whole-disease CNN (3 seeds), CT-FM + clinical fusion, ablations (2D and 3D, primary only, all GTVs, masks only), penalised Cox sensitivity analysis, Holm-adjusted comparisons, occlusion and figures (`figures/method_paper/`) |
 | – | `figures.py`, `ms_figures.py`, `ms_figures2.py` | figures |
 
 The data-handling package `hncdata/` reads the DICOM data and clinical tables and handles the following:

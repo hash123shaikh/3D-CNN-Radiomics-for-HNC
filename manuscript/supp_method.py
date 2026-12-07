@@ -46,6 +46,34 @@ def cox_table():
     return rows
 
 
+def robust_table():
+    V = pd.read_csv(W / 'r3_seed_fold.csv'); M = pd.read_csv(W / 'r3_matched_contrast.csv'); N = pd.read_csv(W / 'r3_nodal_subgroup.csv')
+    rows = [['Endpoint', 'Analysis', 'Value']]
+    for t in ['DM', 'LR', 'OS']:
+        for k, lab in [('seed', 'Seeds (five-fold ensemble each): AUC range'), ('fold', 'Folds (three-seed ensemble each): AUC range')]:
+            v = V[(V.task == t) & V.unit.str.startswith(k)].auc
+            rows.append([t, lab, f'{v.min():.2f}–{v.max():.2f} (mean {v.mean():.2f})'])
+        m = M[M.task == t].iloc[0]
+        rows.append([t, '3D CNN minus published network on matched input', f'{m.auc_3d:.2f} vs {m.auc_matched_published:.2f}; {m.d:+.2f} ({m.lo:+.2f} to {m.hi:+.2f})'])
+        for _, r in N[N.task == t].iterrows():
+            g = 'with' if r.separate_nodal_gtv else 'without'
+            a = 'n/a (no events)' if pd.isna(r.auc_3d) else f'3D CNN {r.auc_3d:.2f}; clinical + volume {r.auc_clinvol:.2f}'
+            rows.append([t, f'HN1 patients {g} a separate nodal GTV ({int(r.events)} / {int(r.n)})', a])
+    return rows
+
+
+def flow_table():
+    T = pd.read_csv(W / 'table.csv', index_col=0)
+    rows = [['Cohort', 'Step', 'Distant metastasis (2 y)', 'Locoregional recurrence (2 y)', 'Overall survival (4 y)']]
+    for coh, sel in [('Development (HGJ, CHUS, HMR, CHUM)', T.dataset != 'MAASTRO'), ('External test (HN1)', T.dataset == 'MAASTRO')]:
+        D = T[sel]; n = len(D)
+        rows.append([coh, 'Patients with processable CT and contours', str(n), str(n), str(n)])
+        rows.append(['', 'Excluded from binary analysis (censored before horizon)'] + [str(int(n - D[f'{e}_incl'].sum())) for e in ['DM', 'LR', 'OS']])
+        rows.append(['', 'Evaluable for binary analysis'] + [str(int(D[f'{e}_incl'].sum())) for e in ['DM', 'LR', 'OS']])
+        rows.append(['', 'Events within horizon'] + [str(int(D.loc[D[f'{e}_incl'].astype(bool), f'{e}_label'].sum())) for e in ['DM', 'LR', 'OS']])
+    return rows
+
+
 def km_table():
     K = pd.read_csv(W / 'fusion_km.csv')
     rows = [['Endpoint', 'Log-rank P (HN1 tertiles)', 'Cut-points fixed in development (predicted risk)', 'HN1 patients per group with development cut-points (low / intermediate / high)']]
@@ -104,11 +132,11 @@ TRIPOD = [
     ('Methods', None),
     ('5a', 'Data sources and representativeness', 'Yes', 'Materials and methods, Data and endpoints; Table 1'),
     ('5b', 'Dates of data collection and follow-up', 'No', 'Given in the collection reports'),
-    ('6a', 'Setting, number and location of centres', 'Yes', 'Statements and Declarations (ethics approval)'),
-    ('6b', 'Eligibility criteria', 'Yes', 'Statements and Declarations (ethics approval)'),
+    ('6a', 'Setting, number and location of centres', 'Yes', 'Data and endpoints; Table 1; Table S10'),
+    ('6b', 'Eligibility criteria', 'Yes', 'Data and endpoints; Table 1; Table S10'),
     ('6c', 'Treatments received and their handling', 'Partly', 'Concurrent chemotherapy as a predictor; Table 1'),
     ('7', 'Data pre-processing and quality checking', 'Yes', 'Image processing; 3D CNN; Foundation-model features'),
-    ('8a', 'Outcome definition and time horizon', 'Yes', 'Statements and Declarations (ethics approval)'),
+    ('8a', 'Outcome definition and time horizon', 'Yes', 'Data and endpoints'),
     ('8b', 'Qualifications of outcome assessors', 'n/a', 'Outcomes from the clinical records of the collections'),
     ('8c', 'Blinding of outcome assessment', 'Partly', 'Recorded independently of this study'),
     ('9a', 'Choice of initial predictors', 'Yes', 'Introduction; Clinical variables and fusion'),
@@ -137,12 +165,12 @@ TRIPOD = [
     ('18f', 'Code sharing', 'Yes', 'Code availability'),
     ('19', 'Patient and public involvement', 'No', 'None'),
     ('Results', None),
-    ('20a', 'Flow of participants', 'Partly', 'Data and endpoints; no flow diagram'),
+    ('20a', 'Flow of participants', 'Yes', 'Data and endpoints; Table S10 (participant flow)'),
     ('20b', 'Characteristics of participants', 'Yes', 'Table 1'),
     ('20c', 'Comparison of development and evaluation data', 'Yes', 'Table 1'),
     ('21', 'Participants and events in each analysis', 'Yes', 'Data and endpoints; Table S1'),
     ('22', 'Full model specification', 'Yes', 'Methods; Table S4; code repository with trained weights'),
-    ('23a', 'Performance with confidence intervals', 'Yes', 'Table 2; Figs. 2–5; Tables S1, S2 and S6–S8'),
+    ('23a', 'Performance with confidence intervals', 'Yes', 'Table 2; Figs. 2–5; Tables S1, S2 and S6–S9'),
     ('23b', 'Heterogeneity in performance across clusters', 'Partly', 'Development versus external cohort only'),
     ('24', 'Model updating results', 'n/a', 'No updating performed'),
     ('Discussion', None),
@@ -164,7 +192,7 @@ CLAIM = [
     ('5', 'Prospective or retrospective study', 'Yes', 'Data and endpoints (retrospective)'),
     ('6', 'Study goal', 'Yes', 'Introduction'),
     ('7', 'Data sources', 'Yes', 'Data and endpoints; Data availability'),
-    ('8', 'Inclusion and exclusion criteria', 'Yes', 'Statements and Declarations (ethics approval)'),
+    ('8', 'Inclusion and exclusion criteria', 'Yes', 'Data and endpoints; Table 1; Table S10'),
     ('9', 'Data pre-processing', 'Yes', 'Image processing; 3D CNN; Foundation-model features'),
     ('10', 'Selection of data subsets', 'Yes', '3D CNN (whole-disease crop); Foundation-model features'),
     ('11', 'De-identification methods', 'Yes', 'De-identified by the archive'),
@@ -192,9 +220,9 @@ CLAIM = [
     ('33', 'Testing on external data', 'Yes', 'HN1'),
     ('34', 'Clinical trial registration', 'n/a', 'Not a clinical trial'),
     ('Results', None),
-    ('35', 'Numbers of patients included and excluded', 'Yes', 'Statements and Declarations (ethics approval)'),
+    ('35', 'Numbers of patients included and excluded', 'Yes', 'Data and endpoints; Table 1; Table S10'),
     ('36', 'Characteristics of cases in each partition', 'Yes', 'Table 1'),
-    ('37', 'Performance metrics with statistical uncertainty', 'Yes', 'Table 2; Figs. 2–6; Tables S1–S3 and S6–S8'),
+    ('37', 'Performance metrics with statistical uncertainty', 'Yes', 'Table 2; Figs. 2–6; Tables S1–S3 and S6–S9'),
     ('38', 'Estimates of diagnostic performance', 'Partly', 'Risk groups (Fig. 6); no sensitivity or specificity at a threshold'),
     ('39', 'Failure analysis of incorrectly classified cases', 'Partly', 'Occlusion; calibration shift'),
     ('Discussion', None),
@@ -235,10 +263,13 @@ def blocks(order):
          'Differences with 95% bootstrap confidence intervals (4,000 resamples) and two-sided bootstrap P values.'),
         ('table', 'Table S8', "Time-to-event sensitivity analysis: penalised Cox models fitted on all development patients with follow-up (censored patients kept) and evaluated in HN1 by Harrell's C-index.", cox_table(),
          'Differences against the Cox clinical model with whole-disease volume, with 95% bootstrap confidence intervals (2,000 resamples).'),
+        ('table', 'Table S9', 'Robustness of the three-dimensional CNN in HN1: variability between seeds and folds, contrast with the published network on matched input, and subgroups by nodal contouring (descriptive).', robust_table(),
+         'Matched input: HN1 slices of the primary tumour rebuilt with the released preprocessing code; difference with 95% bootstrap confidence interval (4,000 resamples). Subgroup values are events / n.'),
+        ('table', 'Table S10', 'Participant flow. Of 435 patients in the two collections, 4 had CT or contours that could not be processed and were excluded before analysis; all remaining patients were kept in the time-to-event analyses.', flow_table(), None),
         ('h2', 'Note S1: Reporting guidelines'),
         ('p', f'The study was reported following TRIPOD+AI (Collins et al., 2024) and CLAIM 2024 (Tejani et al., 2024). Of the TRIPOD+AI items, {ct["Yes"]} were reported, '
               f'{ct["Partly"]} partly reported, {ct["No"]} not reported and {ct["n/a"]} not applicable; of the CLAIM 2024 items, {cc["Yes"]}, {cc["Partly"]}, {cc["No"]} and {cc["n/a"]}. '
               'Items not met concern mainly imaging protocol details, contour variability, the absence of a protocol or registration, and fairness.'),
-        ('table', 'Table S9', 'TRIPOD+AI checklist. Reported: Yes, Partly, No or n/a (not applicable).', checklist_rows(TRIPOD), None),
-        ('table', 'Table S10', 'CLAIM 2024 checklist.', checklist_rows(CLAIM), None),
+        ('table', 'Table S11', 'TRIPOD+AI checklist. Reported: Yes, Partly, No or n/a (not applicable).', checklist_rows(TRIPOD), None),
+        ('table', 'Table S12', 'CLAIM 2024 checklist.', checklist_rows(CLAIM), None),
     ]
