@@ -146,6 +146,33 @@ def r5_table():
     for _, r in pd.read_csv(W / 'r7_excluded_dev.csv').iterrows():
         rows.append([r.task, f'Development patients {r.group.lower()} in the binary analysis', 'n; node-positive; T3–T4; median volume, ml; median age; deaths; by centre',
                      f'{int(r.n)}; {r.node_positive:.0%}; {r.t34:.0%}; {r.median_volume_ml:.0f}; {r.median_age:.0f}; {int(r.deaths)}; {r.centres}'])
+    for _, r in pd.read_csv(W / 'r9_rebuilt_ci.csv').iterrows():
+        rows.append([r.task, f'Published network on rebuilt {"primary-tumour" if r.rebuilt == "primary" else "all-GTV"} slices', 'AUC (95% CI), HN1',
+                     f'{r.auc:.2f} ({r.lo:.2f}–{r.hi:.2f})'])
+    for _, r in pd.read_csv(W / 'r9_nodal_baselines.csv').iterrows():
+        v = f'{r.auc:.2f} ({r.lo:.2f}–{r.hi:.2f})'
+        if pd.notna(r.get('d_vs_ncat_vol')): v += f'; vs N category + volume {r.d_vs_ncat_vol:+.2f} ({r.d_lo:+.2f} to {r.d_hi:+.2f})'
+        rows.append([r.task, r.model, f'{r.subset} ({int(r.events)} / {int(r.n)}), AUC (95% CI)', v])
+    for _, r in pd.read_csv(W / 'r9_dev_stage_baselines.csv').iterrows():
+        rows.append([r.task, r.model, 'Development, within centres (single variable, no fitting)', f'{r.within_centre_auc:.2f} ({r.lo:.2f}–{r.hi:.2f})'])
+    for _, r in pd.read_csv(W / 'r9_clinical_variants.csv').iterrows():
+        rows.append([r.task, r.model, f'HN1 AUC (95% CI); development {int(r.events_dev)} / {int(r.n_dev)}, HN1 {int(r.events_hn1)} / {int(r.n_hn1)}', f'{r.auc:.2f} ({r.lo:.2f}–{r.hi:.2f})'])
+    return rows
+
+
+def history_table():
+    rows = [['Revision (commit)', 'Analyses added']]
+    for c, a in [('Initial submission (77e571b)', 'Published network on released images; image audit (volumes, slice matching, node erasure, faithful rebuild, commit 7adc9da); three-dimensional CNN, CT-FM, clinical and combined models; calibration, decision curves, tertile Kaplan–Meier curves; occlusion'),
+                 ('1 (f00e472)', 'Fixed-epoch CNN with three seeds; primary-only three-dimensional CNN; Holm adjustment of six primary comparisons; calibration slope'),
+                 ('2 (5b23ef7)', 'Two-dimensional all-GTV and three-dimensional masks-only networks; ablation contrasts; penalised Cox models'),
+                 ('3 (5260a7c)', 'Seed and fold variability; paired intervals for the matched-input contrasts; subgroups by nodal contouring'),
+                 ('4 (26f923b)', 'Volume and stage baselines; CT-FM component and pooling variants; IPCW time-dependent AUC; leave-events-out; acquisition table'),
+                 ('5 (abac5d3)', 'Training-inclusive intervals; competing-risk definition; leave-one-centre-out networks; detectable differences'),
+                 ('6 (39adeed)', 'Score orientation in Table S14 (no new analysis)'),
+                 ('7 (bff46e8)', 'Within-centre leave-one-centre-out AUC; volume models across centres; node-positive subgroup; CT-FM and CNN beyond volume; cohort separability; development exclusions'),
+                 ('8 (ae713d1)', 'Per-patient manifest; DeLong intervals'),
+                 ('9 (tagged v1.0-revision)', 'N category and nodal-contour baselines; N category with volume plus each network; clinical baseline without chemotherapy and with known HPV status; stand-alone intervals for the rebuilt-slice AUCs')]:
+        rows.append([c, a])
     return rows
 
 
@@ -222,7 +249,7 @@ TRIPOD = [
     ('12a', 'Use and partitioning of data', 'Yes', 'Evaluation'),
     ('12b', 'Handling of predictors', 'Yes', 'Clinical variables and fusion (standardisation, PCA)'),
     ('12c', 'Model type, building steps, tuning, internal validation', 'Yes', 'Methods; Table S4'),
-    ('12d', 'Heterogeneity across clusters', 'Partly', 'Calibration shift between cohorts reported; centre-level analyses not performed'),
+    ('12d', 'Heterogeneity across clusters', 'Partly', 'Calibration shift between cohorts; leave-one-centre-out validation within development (Table S14)'),
     ('12e', 'Performance measures and model comparison', 'Yes', 'Evaluation'),
     ('12f', 'Model updating', 'n/a', 'Not performed; need for recalibration discussed'),
     ('12g', 'Calculation of predictions in evaluation', 'Yes', '3D CNN (fold-model averaging); Clinical variables and fusion'),
@@ -246,7 +273,7 @@ TRIPOD = [
     ('21', 'Participants and events in each analysis', 'Yes', 'Data and endpoints; Table S1'),
     ('22', 'Full model specification', 'Yes', 'Methods; Table S4; code repository with trained weights'),
     ('23a', 'Performance with confidence intervals', 'Yes', 'Table 2; Figs. 2–5; Tables S1, S2, S6–S9, S11 and S12'),
-    ('23b', 'Heterogeneity in performance across clusters', 'Partly', 'Development versus external cohort only'),
+    ('23b', 'Heterogeneity in performance across clusters', 'Partly', 'Development versus external cohort; within-centre leave-one-centre-out AUCs (Table S14)'),
     ('24', 'Model updating results', 'n/a', 'No updating performed'),
     ('Discussion', None),
     ('25', 'Interpretation', 'Yes', 'Discussion, paragraphs 1–3'),
@@ -347,8 +374,9 @@ def blocks(order):
          'Time-dependent AUC: cumulative/dynamic AUC at 24 or 48 months with inverse probability of censoring weights (scikit-survival).'),
         ('table', 'Table S13', 'CT acquisition parameters by centre, from the DICOM headers of the planning CT.', acq_table(),
          'All images were resampled to 1 mm isotropic voxels before cropping; no further harmonisation was applied.'),
-        ('table', 'Table S14', 'Uncertainty including training variability, patients excluded from the binary analyses, a competing-risk definition of the endpoints (HN1), leave-one-centre-out validation, a node-positive subgroup, information beyond volume and cohort separability.', r5_table(),
+        ('table', 'Table S14', 'Uncertainty including training variability, patients excluded from the binary analyses, a competing-risk definition of the endpoints (HN1), leave-one-centre-out validation, a node-positive subgroup, information beyond volume, cohort separability, nodal-stage baselines and clinical baseline variants.', r5_table(),
          'Two-level bootstrap (2,000 resamples): HN1 patients, and for each cross-validation fold the three training seeds, resampled with replacement. Competing-risk definition: patients who died without the event before the horizon counted as non-cases. Leave-one-centre-out: each development centre was held out in turn and the networks (3 seeds) were trained on the other three centres, with the same fixed 80-epoch schedule; the clinical + volume model was refitted in the same splits. Development discrimination is the within-centre (stratified) AUC: concordant case–control pairs among pairs from the same held-out centre, with a bootstrap stratified by centre. All analyses in this table are exploratory and were added during revision.'),
+        ('table', 'Table S17', 'Order in which the analyses were added. The configuration of the networks, the CT-FM read-out and the six primary comparisons were fixed at the initial submission; every later analysis was added after the HN1 results had been seen and is exploratory. Commits refer to the code repository.', history_table(), None),
         ('h2', 'Note S1: Reporting guidelines'),
         ('p', f'The study was reported following TRIPOD+AI (Collins et al., 2024) and CLAIM 2024 (Tejani et al., 2024). Of the TRIPOD+AI items, {ct["Yes"]} were reported, '
               f'{ct["Partly"]} partly reported, {ct["No"]} not reported and {ct["n/a"]} not applicable; of the CLAIM 2024 items, {cc["Yes"]}, {cc["Partly"]}, {cc["No"]} and {cc["n/a"]}. '

@@ -41,5 +41,6 @@ python round5_checks.py             # 20g training-inclusive CIs, censoring, com
 python round5_loco.py               # 20h leave-one-centre-out validation (needs the loco networks from train_fixed_epoch.sh)
 python round7_checks.py             # 20i node-positive subgroup, information beyond volume, cohort separability, development exclusions
 python round8_checks.py             # 20j per-patient manifest (structures, inclusion, folds) and DeLong intervals
+python round9_checks.py             # 20k nodal-stage and nodal-contour baselines, clinical baseline variants, rebuilt-slice intervals
 python fusion_figures.py; python fig_architecture.py
 python figures.py; python ms_figures.py; python ms_figures2.py

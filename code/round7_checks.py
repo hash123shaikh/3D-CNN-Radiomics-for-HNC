@@ -21,6 +21,7 @@ from evaluate import fauc
 
 rng = np.random.default_rng(71)
 S = pd.read_csv(W / 'fusion_scores.csv', index_col=0)
+LV = np.log(G.loc[T.index, 'vol_whole'])
 NB = 2000
 
 
