@@ -29,6 +29,7 @@ dependencies:
   - wheel=0.48.0
   - zstd=1.5.7
   - pip:
+    - cairosvg==2.9.1
     - anyio==4.16.0
     - argon2-cffi==25.1.0
     - argon2-cffi-bindings==26.2.0

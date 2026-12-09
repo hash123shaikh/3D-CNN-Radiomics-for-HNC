@@ -18,3 +18,4 @@ transformers==4.44.2
 huggingface_hub==0.24.6
 # CT-FM feature extractor (install without dependencies to keep the torch version):
 #   pip install --no-deps lighter-zoo==0.1.3
+cairosvg==2.9.1

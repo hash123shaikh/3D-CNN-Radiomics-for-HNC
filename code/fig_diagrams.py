@@ -168,5 +168,16 @@ def model():
     fig.savefig(OUT / 'P2_model.png', dpi=300, facecolor='white'); plt.close(fig)
 
 
+def model_svg():
+    """Fig. 2 as published: vector source fig2_architecture.svg (drafted with Gemini, edited by hand), rendered with cairosvg.
+    Falls back to the matplotlib version from model() if cairosvg is not installed."""
+    try:
+        import cairosvg
+    except ImportError:
+        print('cairosvg not installed: keeping the matplotlib Fig. 2'); return
+    src = Path(__file__).with_name('fig2_architecture.svg')
+    cairosvg.svg2png(url=str(src), write_to=str(OUT / 'P2_model.png'), output_width=3600, background_color='white')
+
+
 if __name__ == '__main__':
-    overview(); model(); print('ok')
+    overview(); model(); model_svg(); print('ok')

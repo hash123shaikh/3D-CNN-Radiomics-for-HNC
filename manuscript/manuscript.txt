@@ -60,7 +60,7 @@ Discrimination was measured by the AUC with a 95% confidence interval (CI) from 
 Calibration was assessed by the calibration intercept and slope and by observed against predicted risk, and clinical utility by decision curve analysis[@vickers]. Kaplan–Meier curves by tertile of predicted risk within HN1 are shown descriptively. To see what the CNN relies on, the same 15 networks were re-scored on HN1 with the nodal tumour, the primary tumour, the CT or the masks removed. Because removing a channel creates inputs the networks never saw, the masks-only network described above serves as a check. Further robustness analyses, including leave-one-centre-out validation within the development cohort, are described in Online Resource 1, Note S2.
 
 ### 2.10 Software and code
-Analyses used Python 3.10, PyTorch 2.3.1[@pytorch], MONAI 1.3.2[@monai], scikit-learn 1.5.1, statsmodels 0.14 and lifelines 0.29.0[@lifelines]. Model settings are listed in Online Resource 1, Table S4. A large language model (Claude, Anthropic) was used to help write analysis code and draft text; the author checked all code, results and text and takes full responsibility for them.
+Analyses used Python 3.10, PyTorch 2.3.1[@pytorch], MONAI 1.3.2[@monai], scikit-learn 1.5.1, statsmodels 0.14 and lifelines 0.29.0[@lifelines]. Model settings are listed in Online Resource 1, Table S4. A large language model (Claude, Anthropic) was used to help write analysis code and draft text, and another (Gemini, Google) to draft the vector source of Fig. 2, which the author edited; the author checked all code, results and text and takes full responsibility for them.
 
 ## 3 Results
 
