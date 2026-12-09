@@ -42,5 +42,6 @@ python round5_loco.py               # 20h leave-one-centre-out validation (needs
 python round7_checks.py             # 20i node-positive subgroup, information beyond volume, cohort separability, development exclusions
 python round8_checks.py             # 20j per-patient manifest (structures, inclusion, folds) and DeLong intervals
 python round9_checks.py             # 20k nodal-stage and nodal-contour baselines, clinical baseline variants, rebuilt-slice intervals
+python round10_checks.py            # 20l initial vs final HN1 AUCs, equivalence intervals (margin 0.05), AUC count
 python fusion_figures.py; python fig_architecture.py
 python figures.py; python ms_figures.py; python ms_figures2.py

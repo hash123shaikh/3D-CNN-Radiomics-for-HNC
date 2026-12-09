@@ -144,7 +144,7 @@ def r5_table():
     for _, r in DL[DL.task == 'DM'].iterrows():
         rows.append([r.task, NAME.get(r.model, r.model), '95% CI: DeLong (logit scale) vs percentile bootstrap', f'{r.auc:.2f}: {r.delong_lo:.2f}–{r.delong_hi:.2f} vs {r.boot_lo:.2f}–{r.boot_hi:.2f}'])
     for _, r in pd.read_csv(W / 'r7_excluded_dev.csv').iterrows():
-        rows.append([r.task, f'Development patients {r.group.lower()} in the binary analysis', 'n; node-positive; T3–T4; median volume, ml; median age; deaths; by centre',
+        rows.append([r.task, f'Development patients {r.group.lower()} in the binary analysis', 'n; node-positive; T3–T4; median volume, ml; median age; deaths at any time during follow-up; by centre',
                      f'{int(r.n)}; {r.node_positive:.0%}; {r.t34:.0%}; {r.median_volume_ml:.0f}; {r.median_age:.0f}; {int(r.deaths)}; {r.centres}'])
     for _, r in pd.read_csv(W / 'r9_rebuilt_ci.csv').iterrows():
         rows.append([r.task, f'Published network on rebuilt {"primary-tumour" if r.rebuilt == "primary" else "all-GTV"} slices', 'AUC (95% CI), HN1',
@@ -160,6 +160,19 @@ def r5_table():
     return rows
 
 
+def r10_table():
+    A = pd.read_csv(W / 'r10_initial_vs_final.csv'); B = pd.read_csv(W / 'r10_equivalence.csv')
+    rows = [['Endpoint', 'Model', 'Analysis', 'Value']]
+    for _, r in A[A.model != 'Published CNN (Mateus et al.)'].iterrows():
+        rows.append([r.task, NAME.get(r.model, r.model), 'Internal CV AUC, initial → final; HN1 AUC, initial → final',
+                     f'{r.internal_cv_auc_initial:.2f} → {r.internal_cv_auc_final:.2f}; {r.external_auc_initial:.2f} → {r.external_auc_final:.2f}'])
+    for _, r in B.iterrows():
+        v = f'{r.d:+.2f} ({r.lo90:+.2f} to {r.hi90:+.2f})'
+        v += '; equivalent' if r.equivalent else ('; not inferior, equivalence not shown' if r.inferior_excluded else '; inconclusive or inferior')
+        rows.append([r.task, f'{NAME.get(r.model, r.model)} vs clinical + volume', 'HN1 AUC difference (90% CI); margin ±0.05', v])
+    return rows
+
+
 def history_table():
     rows = [['Revision (commit)', 'Analyses added']]
     for c, a in [('Initial submission (77e571b)', 'Published network on released images; image audit (volumes, slice matching, node erasure, faithful rebuild, commit 7adc9da); three-dimensional CNN, CT-FM, clinical and combined models; calibration, decision curves, tertile Kaplan–Meier curves; occlusion'),
@@ -171,7 +184,8 @@ def history_table():
                  ('6 (39adeed)', 'Score orientation in Table S14 (no new analysis)'),
                  ('7 (bff46e8)', 'Within-centre leave-one-centre-out AUC; volume models across centres; node-positive subgroup; CT-FM and CNN beyond volume; cohort separability; development exclusions'),
                  ('8 (ae713d1)', 'Per-patient manifest; DeLong intervals'),
-                 ('9 (tagged v1.0-revision)', 'N category and nodal-contour baselines; N category with volume plus each network; clinical baseline without chemotherapy and with known HPV status; stand-alone intervals for the rebuilt-slice AUCs')]:
+                 ('9 (0a5d8f6)', 'N category and nodal-contour baselines; N category with volume plus each network; clinical baseline without chemotherapy and with known HPV status; stand-alone intervals for the rebuilt-slice AUCs'),
+                 ('10 (tagged v1.0-revision)', 'Initial against final HN1 AUCs; equivalence intervals against a margin of 0.05; count of AUC values computed')]:
         rows.append([c, a])
     return rows
 
@@ -376,7 +390,9 @@ def blocks(order):
          'All images were resampled to 1 mm isotropic voxels before cropping; no further harmonisation was applied.'),
         ('table', 'Table S14', 'Uncertainty including training variability, patients excluded from the binary analyses, a competing-risk definition of the endpoints (HN1), leave-one-centre-out validation, a node-positive subgroup, information beyond volume, cohort separability, nodal-stage baselines and clinical baseline variants.', r5_table(),
          'Two-level bootstrap (2,000 resamples): HN1 patients, and for each cross-validation fold the three training seeds, resampled with replacement. Competing-risk definition: patients who died without the event before the horizon counted as non-cases. Leave-one-centre-out: each development centre was held out in turn and the networks (3 seeds) were trained on the other three centres, with the same fixed 80-epoch schedule; the clinical + volume model was refitted in the same splits. Development discrimination is the within-centre (stratified) AUC: concordant case–control pairs among pairs from the same held-out centre, with a bootstrap stratified by centre. All analyses in this table are exploratory and were added during revision.'),
-        ('table', 'Table S17', 'Order in which the analyses were added. The configuration of the networks, the CT-FM read-out and the six primary comparisons were fixed at the initial submission; every later analysis was added after the HN1 results had been seen and is exploratory. Commits refer to the code repository.', history_table(), None),
+        ('table', 'Table S17', 'Order in which the analyses were added. HN1 results were already reported at the initial submission, so the training protocol, the primary-only network, the Holm family of six comparisons and every later analysis were specified after the HN1 results had been seen; no analysis is confirmatory. Commits refer to the code repository.', history_table(), None),
+        ('table', 'Table S18', 'HN1 results at the initial submission (epoch chosen by validation-fold AUC, one seed) against the final results (fixed 80 epochs, three seeds), and equivalence intervals of every model against the clinical model with whole-disease volume (exploratory).', r10_table(),
+         'Equivalence: the 90% paired bootstrap interval (4,000 resamples) lies within ±0.05 (two one-sided tests at the 5% level). "Not inferior": the lower limit exceeds −0.05. Models without a neural network did not change between versions.'),
         ('h2', 'Note S1: Reporting guidelines'),
         ('p', f'The study was reported following TRIPOD+AI (Collins et al., 2024) and CLAIM 2024 (Tejani et al., 2024). Of the TRIPOD+AI items, {ct["Yes"]} were reported, '
               f'{ct["Partly"]} partly reported, {ct["No"]} not reported and {ct["n/a"]} not applicable; of the CLAIM 2024 items, {cc["Yes"]}, {cc["Partly"]}, {cc["No"]} and {cc["n/a"]}. '
