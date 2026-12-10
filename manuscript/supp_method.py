@@ -173,6 +173,21 @@ def r10_table():
     return rows
 
 
+def r11_table():
+    A = pd.read_csv(W / 'r11_mask_swap.csv'); B = pd.read_csv(W / 'r11_random_erasure.csv')
+    NET = {'m6_whole_ctx': 'Three-dimensional CNN', 'c_mask3d': 'Masks-only CNN'}
+    INP = {'intact': 'Own nodal mask', 'swap_same_N': 'Nodal mask of a patient with the same N category', 'swap_any': 'Nodal mask of any other patient'}
+    rows = [['Endpoint', 'Network or input', 'HN1 AUC (range over 20 repetitions)', 'Difference from intact (95% CI)']]
+    for _, r in A.iterrows():
+        rng_ = '' if r.input == 'intact' else f' ({r.auc_rep_lo:.2f}–{r.auc_rep_hi:.2f})'
+        d = '–' if r.input == 'intact' else f'{r.d_vs_intact:+.2f} ({r.d_lo:+.2f} to {r.d_hi:+.2f})'
+        rows.append([r.task, f'{NET[r.network]}: {INP[r.input]}', f'{r.auc:.2f}{rng_}', d])
+    for _, r in B.iterrows():
+        rng_ = '' if pd.isna(r.auc_rep_lo) else f' ({r.auc_rep_lo:.2f}–{r.auc_rep_hi:.2f})'
+        rows.append([r.task, f'Published CNN, released images: {r.input}', f'{r.auc:.2f}{rng_}', f'{r.d:+.2f} ({r.lo:+.2f} to {r.hi:+.2f})'])
+    return rows
+
+
 def history_table():
     rows = [['Revision (commit)', 'Analyses added']]
     for c, a in [('Initial submission (77e571b)', 'Published network on released images; image audit (volumes, slice matching, node erasure, faithful rebuild, commit 7adc9da); three-dimensional CNN, CT-FM, clinical and combined models; calibration, decision curves, tertile Kaplan–Meier curves; occlusion'),
@@ -185,7 +200,8 @@ def history_table():
                  ('7 (bff46e8)', 'Within-centre leave-one-centre-out AUC; volume models across centres; node-positive subgroup; CT-FM and CNN beyond volume; cohort separability; development exclusions'),
                  ('8 (ae713d1)', 'Per-patient manifest; DeLong intervals'),
                  ('9 (0a5d8f6)', 'N category and nodal-contour baselines; N category with volume plus each network; clinical baseline without chemotherapy and with known HPV status; stand-alone intervals for the rebuilt-slice AUCs'),
-                 ('10 (tagged v1.0-revision)', 'Initial against final HN1 AUCs; equivalence intervals against a margin of 0.05; count of AUC values computed')]:
+                 ('10 (bbe2105)', 'Initial against final HN1 AUCs; equivalence intervals against a margin of 0.05; count of AUC values computed'),
+                 ('11 (tagged v1.0-revision)', 'Nodal-mask swap within and across N categories; random-location erasure control for the published network')]:
         rows.append([c, a])
     return rows
 
@@ -393,6 +409,8 @@ def blocks(order):
         ('table', 'Table S17', 'Order in which the analyses were added. HN1 results were already reported at the initial submission, so the training protocol, the primary-only network, the Holm family of six comparisons and every later analysis were specified after the HN1 results had been seen; no analysis is confirmatory. Commits refer to the code repository.', history_table(), None),
         ('table', 'Table S18', 'HN1 results at the initial submission (epoch chosen by validation-fold AUC, one seed) against the final results (fixed 80 epochs, three seeds), and equivalence intervals of every model against the clinical model with whole-disease volume (exploratory).', r10_table(),
          'Equivalence: the 90% paired bootstrap interval (4,000 resamples) lies within ±0.05 (two one-sided tests at the 5% level). "Not inferior": the lower limit exceeds −0.05. Models without a neural network did not change between versions.'),
+        ('table', 'Table S19', 'Nodal-mask swap and random-location erasure (HN1, exploratory). The 15 networks per endpoint were re-scored with each patient\'s nodal mask replaced by that of another HN1 patient, keeping the patient\'s own CT and primary mask; the published network was re-scored with an area-matched compact blob erased at a random position in the primary tumour.', r11_table(),
+         'Swaps and blobs repeated 20 times; AUC averaged over repetitions, with the paired difference bootstrapped (4,000 resamples) on repetition-averaged scores. The blob control could be applied only where the primary tumour was larger than the erased nodal tumour (36 of 59 patients; 2 of 5 events); elsewhere the image was left unchanged, as for the area-matched control of Table S6. Swapped masks are out of register with the CT.'),
         ('h2', 'Note S1: Reporting guidelines'),
         ('p', f'The study was reported following TRIPOD+AI (Collins et al., 2024) and CLAIM 2024 (Tejani et al., 2024). Of the TRIPOD+AI items, {ct["Yes"]} were reported, '
               f'{ct["Partly"]} partly reported, {ct["No"]} not reported and {ct["n/a"]} not applicable; of the CLAIM 2024 items, {cc["Yes"]}, {cc["Partly"]}, {cc["No"]} and {cc["n/a"]}. '

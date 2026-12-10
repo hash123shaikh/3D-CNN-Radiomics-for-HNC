@@ -61,8 +61,8 @@ Large radiomics studies and prognostic challenges have also found that image fea
    network contain **nodal tumour that its training images do not**. Three independent checks support this:
    released tumour volumes, Dice comparison with rebuilt slices, and direct erasure of nodal pixels with an
    area-matched control. The published DM AUC of 0.89 is therefore **not a like-for-like benchmark**. On
-   primary-tumour input, matching its training images, the network reached **0.53 to 0.69**, depending on how that
-   input was prepared.
+   primary-tumour input, matching its training images, the network reached **0.69 with the nodes erased** and
+   **0.53 on rebuilt slices**. An area-matched random erasure leaves it at 0.88.
 2. **A head-to-head comparison on identical cohorts and folds.** The published 2D network, a 3D whole-disease CNN,
    a frozen CT foundation model (CT-FM), clinical variables, their fusion and volume baselines are all evaluated
    with the **same patients, cross-validation folds, endpoints and external cohort**.
@@ -76,7 +76,7 @@ Large radiomics studies and prognostic challenges have also found that image fea
    largely encoded tumour volume (65% of variance of log volume) and **cohort identity** (AUC 0.82 for telling HN1
    from the development cohort).
 6. **Full transparency.** The repository includes per-patient manifests and structure assignments, all 45 trained
-   3D networks, every derived result table (more than 3,600 AUC values), the analysis history and ten rounds of
+   3D networks, every derived result table (more than 3,600 AUC values), the analysis history and eleven rounds of
    internal peer review.
 
 ## Main findings
@@ -84,12 +84,12 @@ Large radiomics studies and prognostic challenges have also found that image fea
 | Question | Answer |
 |---|---|
 | Are the published network's test images like its training images? | **No.** The HN1 images include nodal tumour (released volume = whole-disease volume, median ratio 1.00). The released Canadian training volumes are close to the primary (1.10). The HN1 images matched all-GTV slices better in **53 of 53** affected patients, against 1 of 70 Canadian patients. |
-| What does the published network score on primary-tumour input? | **0.53 to 0.69** for DM, depending on preparation. Erasing nodes from the released images gives 0.69, and erasing the same area from the primary gives 0.88. It reaches **0.83 among node-positive patients** on the released images. |
+| What does the published network score on primary-tumour input? | DM **0.69** with nodes erased, **0.53** on rebuilt primary slices. Erasing nodes from the released images gives 0.69, and erasing the same area from the primary gives 0.88. It reaches **0.83 among node-positive patients** on the released images. |
 | Is any image model better than clinical variables + volume? | **No.** None of the six Holm-adjusted primary comparisons was significant. |
 | Locoregional recurrence | The published network does not discriminate (0.45). Clinical variables alone reach 0.69, and the combined model also 0.69, so the gain is clinical. |
 | Overall survival | 3D CNN 0.71 externally (0.64 in cross-validation), published network 0.67, clinical + volume 0.70. |
 | Distant metastasis (7 events) | Published network 0.89 on released images, 3D CNN 0.78, CNN + CT-FM 0.89, clinical + volume 0.88, N category + volume 0.88. All intervals are wide. |
-| What carries the DM signal? | The nodal disease. The whole-disease 3D CNN beats the primary-only one (0.78 vs 0.61), a masks-only network reaches 0.87, and occluding the nodes drops the CNN to 0.54. |
+| What carries the DM signal? | It depends on the nodal masks, but the mechanism is unidentified. The whole-disease 3D CNN beats the primary-only one (0.78 vs 0.61), a masks-only network reaches 0.87, occluding the nodes drops the CNN to 0.54, and swapping nodal masks between patients drops it to 0.64 within the same N category and 0.52 across all patients. |
 | Calibration | All models, including the clinical one, under-estimate LR and OS risk in HN1. Recalibration is needed. |
 
 **Take-home message:** image-based outcome models should be compared with **clinical and volume baselines**, and
@@ -265,7 +265,7 @@ results/              every derived result table (CSV) and per-patient predictio
 figures/              figures; figures/method_paper/ holds the manuscript figures (P2_*.png)
 manuscript/           manuscript source (manuscript.txt), build scripts, Word/PDF, Online Resource 1, cover letter,
                       submission-ready figures (figures/Fig1–Fig8.png)
-review_rounds/        Round_01–Round_10.pdf: internal peer-review rounds with responses
+review_rounds/        Round_01–Round_11.pdf: internal peer-review rounds with responses
 run_pipeline.sh       runs every step in order
 requirements.txt, environment.yml
 ```
@@ -318,7 +318,7 @@ python fig_diagrams.py        # Figs. 1 and 2
 | 20a | `train_fixed_epoch.sh` | fixed 80-epoch 3D CNN and ablations, 3 seeds |
 | 20b | `fusion_model.py` | CT-FM + clinical fusion and all comparison models, Holm adjustment |
 | 20c | `occlusion_fixed.py`, `cox_sensitivity.py` | occlusion; penalised Cox sensitivity |
-| 20d | `round3_checks.py` … `round10_checks.py`, `round5_loco.py` | review checks: matched contrasts, seed/fold variance, baselines, time-dependent AUC, competing risk, leave-one-centre-out, node-positive subgroup, beyond-volume tests, DeLong, nodal-stage baselines, clinical variants, initial-vs-final protocol, equivalence, AUC count |
+| 20d | `round3_checks.py` … `round11_checks.py`, `round5_loco.py` | review checks: matched contrasts, seed/fold variance, baselines, time-dependent AUC, competing risk, leave-one-centre-out, node-positive subgroup, beyond-volume tests, DeLong, nodal-stage baselines, clinical variants, initial-vs-final protocol, equivalence, AUC count, nodal-mask swap, random-location erasure |
 | 20e | `acquisition_params.py` | scanner and slice-thickness table |
 | 20f | `fusion_figures.py`, `fig_architecture.py`, `fig_diagrams.py` | manuscript figures (`figures/method_paper/`) |
 | – | `figures.py`, `ms_figures.py`, `ms_figures2.py` | figures of the audit analyses (`figures/`) |
@@ -337,6 +337,7 @@ python fig_diagrams.py        # Figs. 1 and 2
 | `r4_*.csv`, `r7_*.csv`, `r9_*.csv` | volume, nodal-stage and clinical baselines, CT-FM vs volume, cohort separability, node-positive subgroup |
 | `cox_sensitivity.csv`, `r4_td_auc.csv`, `r5_competing.csv`, `r5_censoring.csv` | time-to-event, time-dependent AUC, competing-risk and censoring checks |
 | `r5_loco.csv`, `final_*.csv` | leave-one-centre-out, paired comparisons, multiplicity |
+| `r11_mask_swap.csv`, `r11_random_erasure.csv` | nodal-mask swap within and across N categories; random-location erasure control |
 | `r5_mdd.csv`, `rev_mdd.csv`, `r5_epv.csv`, `r8_delong.csv`, `r10_equivalence.csv`, `r10_auc_count.csv` | detectable differences, events per variable, DeLong intervals, equivalence tests, number of AUCs computed |
 | `results.csv`, `matrix2x2_*.csv`, `oof_edits.csv`, `extent_models.csv`, `geometry*.csv` | model families of the audit analyses, train × test matrix, held-out edits, geometry |
 | `patient_manifest.csv`, `label_mapping_summary.csv`, `acquisition.csv`, `table.csv` | per-patient manifest, structure names by centre, acquisition parameters, analysis table |
@@ -373,7 +374,7 @@ Reporting follows **TRIPOD+AI** and **CLAIM 2024** (checklist in Online Resource
   model.
 - The result files contain **more than 3,600 AUC values**. No comparison is confirmatory, and **all results are
   exploratory**.
-- `review_rounds/` holds ten rounds of internal review (three independent reviewers per round), with the response
+- `review_rounds/` holds eleven rounds of internal review (three independent reviewers per round), with the response
   and changes for each round.
 
 ## Limitations
