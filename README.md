@@ -362,6 +362,17 @@ all-GTV slice) files are the ablation networks.
 
 Rebuild with `cd manuscript && python build.py`. This needs LibreOffice for the PDF.
 
+`manuscript/latex/` holds a LaTeX version of the paper ("Does deep learning on planning CT improve outcome prediction in head and neck cancer?"), with three simple tables and eight figures, including a new figure of the planning CT with the primary and nodal GTVs next to the image the published network was given (`code/fig_ct_cases.py`):
+
+| File | Content |
+|---|---|
+| `main.tex` | the paper |
+| `references.tex`, `make_refs.py` | numbered reference list, generated from `../refs.py` in order of citation |
+| `figures/` | figures used by `main.tex` |
+| `main.pdf` | compiled PDF |
+
+Compile with `cd manuscript/latex && python make_refs.py && tectonic main.tex` (or `xelatex main.tex`; `pdflatex` also works).
+
 Reporting follows **TRIPOD+AI** and **CLAIM 2024** (checklist in Online Resource 1, Note S1).
 
 ## Analysis history and how to read the results
