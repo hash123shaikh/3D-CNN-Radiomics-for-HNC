@@ -1,0 +1,13 @@
+DRAFT, not yet part of manuscript.txt. Written before any C1-C3 model was trained. No results.
+
+### 2.x Additional candidate methods
+After the analyses above were complete, we tested whether stronger methods would change the comparison with clinical variables and volume. These methods were chosen after the HN1 results of the first analyses were known. Their settings, the selection rule and the comparison were then fixed in a protocol that was committed to the code repository before any of the new models was trained (commit a1f0f56); it was not registered elsewhere. HN1 outcomes were not used to train, tune or select these models.
+
+Five candidates were defined (Online Resource 1, Table Sx). The first was a multi-task version of the three-dimensional CNN that predicted the three endpoints from one shared encoder. The second was a three-dimensional ResNet-18[@resnet; @monai] with stronger data augmentation. The third was CT-FM with its last stage fine-tuned. The fourth was an elastic-net logistic regression on PyRadiomics features[@pyradiomics] of the primary tumour and the whole gross disease, and the fifth the same model after ComBat harmonisation[@combat; @fortin] of the features by centre. ComBat was estimated on the features of all patients, including those of HN1, without outcomes, so the fifth candidate assumes that images from the new hospital are available before the model is used.
+
+The networks were trained with the same five folds and three seeds as the main CNN, for a fixed number of epochs without selection on the held-out fold. Every candidate was combined with the clinical variables and log whole-disease volume: the network scores by L2-regularised logistic regression as in the combined model, and the radiomic features within the elastic net. Each candidate therefore measures what image information adds to the clinical model with volume.
+
+For each endpoint, the candidate with the highest cross-validated AUC in the development cohort was the final model; among candidates less than 0.005 below it, the one with the fewest parameters was taken. A final model was named even if no candidate exceeded the clinical model with volume. The selection and all HN1 predictions were committed to the repository before HN1 was scored, and HN1 was then scored once.
+
+### Addition to 2.9 Statistical analysis
+For the additional candidates, the final model of each endpoint was compared with the clinical model with volume in HN1 by the paired bootstrap difference in AUC (4,000 resamples), with Holm adjustment over the three endpoints. Here equivalence required the 95% interval to lie within ±0.05, which is stricter than the 90% interval used for the earlier models. All other candidates are reported descriptively.

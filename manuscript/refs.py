@@ -29,4 +29,8 @@ REFS = {
     'myronenko': 'Myronenko A. 3D MRI brain tumor segmentation using autoencoder regularization. In: Crimi A, Bakas S, Kuijf H, Keyvan F, Reyes M, van Walsum T, editors. Brainlesion: glioma, multiple sclerosis, stroke and traumatic brain injuries. Cham: Springer; 2019. pp. 311–20. https://doi.org/10.1007/978-3-030-11726-9_28',
     'bn': 'Ioffe S, Szegedy C. Batch normalization: accelerating deep network training by reducing internal covariate shift. In: Proceedings of the 32nd International Conference on Machine Learning. PMLR; 2015. pp. 448–56.',
     'adamw': 'Loshchilov I, Hutter F. Decoupled weight decay regularization. In: International Conference on Learning Representations; 2019. Preprint at https://arxiv.org/abs/1711.05101.',
+    'pyradiomics': 'van Griethuysen JJM, Fedorov A, Parmar C, et al. Computational radiomics system to decode the radiographic phenotype. Cancer Res. 2017;77:e104–7. https://doi.org/10.1158/0008-5472.CAN-17-0339',
+    'combat': 'Johnson WE, Li C, Rabinovic A. Adjusting batch effects in microarray expression data using empirical Bayes methods. Biostatistics. 2007;8:118–27. https://doi.org/10.1093/biostatistics/kxj037',
+    'fortin': 'Fortin JP, Cullen N, Sheline YI, et al. Harmonization of cortical thickness measurements across scanners and sites. Neuroimage. 2018;167:104–20. https://doi.org/10.1016/j.neuroimage.2017.11.024',
+    'resnet': 'He K, Zhang X, Ren S, Sun J. Deep residual learning for image recognition. Preprint at https://arxiv.org/abs/1512.03385 (2015).',
 }
