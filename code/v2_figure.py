@@ -16,9 +16,9 @@ for ax, t, tg in zip(axs, TASK, 'abc'):
         s = S.loc[(t, c)]; col = '#c46a1b' if c == 'clinvol' else '#2f6db3'
         ax.errorbar(s.auc, -i, xerr=[[s.auc - s.lo], [s.hi - s.auc]], fmt='o', color=col, ms=4, capsize=2, lw=1)
         ax.plot(D.loc[(t, c)].cv_auc, -i + .24, 'D', mfc='white', mec='#555', ms=3.6)
-        if s.final: ax.text(.985, -i, '*', transform=ax.get_yaxis_transform(), va='center', ha='right', fontsize=11)
+        if s.final: ax.text(s.hi + .015, -i - .08, '*', va='center', ha='left', fontsize=11)
     ax.axvline(S.loc[(t, 'clinvol')].auc, color='#c46a1b', ls='--', lw=.7); ax.axvline(.5, color='#ccc', lw=.6)
-    ax.set_xlim(.25, 1.03); ax.set_ylim(-len(NAME) + .4, .6); ax.set_xlabel('AUC')
+    ax.set_xlim(.45, 1.06); ax.set_ylim(-len(NAME) + .4, .6); ax.set_xlabel('AUC')
     ax.set_title(f'{TASK[t]}\nHN1, {int(s.events)} events / {int(s.n)}', fontsize=7.5); ax.text(-.02, 1.05, tg, transform=ax.transAxes, fontsize=11, fontweight='bold', ha='right')
 axs[0].set_yticks([-i for i in range(len(NAME))]); axs[0].set_yticklabels(NAME.values(), fontsize=7)
 h = [plt.Line2D([], [], marker='o', color='#2f6db3', lw=1, ms=4, label='HN1 (95% CI)'), plt.Line2D([], [], marker='D', ls='', mfc='white', mec='#555', ms=3.6, label='Development, cross-validation')]

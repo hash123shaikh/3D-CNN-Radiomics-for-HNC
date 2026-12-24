@@ -1,9 +1,9 @@
 """
-Build the manuscript for Radiological Physics and Technology (Springer; Research Article) from manuscript.txt and refs.py:
+Build the manuscript for the Journal of Imaging Informatics in Medicine (Springer) from manuscript.txt and refs.py:
   Manuscript.docx  - submission file: title page, abstract + keywords, double-spaced text with continuous line numbers,
                      page numbers, figures and tables in the text, numbered [n] citations, Springer Vancouver references
   Manuscript.pdf   - the same document converted with LibreOffice
-  Online_Resource_1.pdf - electronic supplementary material (tables S1-S8, note S1), via HTML + headless Chrome
+  Online_Resource_1.pdf - electronic supplementary material (supplementary tables and notes), via HTML + headless Chrome
 Usage: python build.py
 """
 import re, html, subprocess, shutil
@@ -19,7 +19,7 @@ from refs import REFS
 D = Path(__file__).resolve().parent
 FIG = D / 'figures'
 WORK = D.parent / 'work'
-JOURNAL = 'Radiological Physics and Technology'
+JOURNAL = 'Journal of Imaging Informatics in Medicine'
 META_KEYS = ('TITLE', 'AUTHOR', 'AFFIL', 'EMAIL', 'ACK', 'KEYWORDS')
 
 
@@ -91,6 +91,7 @@ def cite_str(keys, order):
 
 def tokens(text, order):
     """Split text into (kind, string): plain, i (italic), b (bold), cite (numbered citation in square brackets)."""
+    text = re.sub(r'(?<![\w–.])-(?=\d)', '−', text)   # typographic minus before numbers
     text = re.sub(r'\s*\[@', ' [@', text)          # one space before every citation
     pat = re.compile(r'\[(@[^\]]+)\]|\*\*(.+?)\*\*|\*(.+?)\*')
     pos = 0; out = []
@@ -145,6 +146,8 @@ def nature_table(t):
     _borders(tblPr, 'w:tblBorders', {'top': ('single', 12), 'bottom': ('single', 12), 'left': ('nil', 0), 'right': ('nil', 0),
                                      'insideH': ('nil', 0), 'insideV': ('nil', 0)})
     for i, row in enumerate(t.rows):
+        trPr = row._tr.get_or_add_trPr(); trPr.append(OxmlElement('w:cantSplit'))
+        if i == 0: trPr.append(OxmlElement('w:tblHeader'))          # repeat the header on every page
         for cell in row.cells:
             if i == 0:
                 _borders(cell._tc.get_or_add_tcPr(), 'w:tcBorders', {'bottom': ('single', 6)}); shade(cell, HEAD)
@@ -174,7 +177,7 @@ def no_numbering(par):
     pPr = par._p.get_or_add_pPr(); s = OxmlElement('w:suppressLineNumbers'); pPr.append(s)
 
 
-def render_docx(meta, blocks, order, out):
+def render_docx(meta, blocks, order, out, blind=False):
     doc = Document()
     sec = doc.sections[0]; sec.page_height, sec.page_width = Cm(29.7), Cm(21.0)
     for m in ('left_margin', 'right_margin', 'top_margin', 'bottom_margin'): setattr(sec, m, Cm(2.5))
@@ -189,11 +192,13 @@ def render_docx(meta, blocks, order, out):
 
     # title page
     p = doc.add_paragraph(); r = p.add_run(meta['TITLE']); r.bold = True; r.font.size = Pt(16)
-    p = doc.add_paragraph(); p.add_run(meta['AUTHOR']); r = p.add_run('*'); r.font.superscript = True
-    doc.add_paragraph(meta['AFFIL'])
-    p = doc.add_paragraph(); p.add_run('*Corresponding author: ').italic = True; p.add_run(f'{meta["AUTHOR"]}, e-mail: {meta["EMAIL"]}')
+    doc.core_properties.author = doc.core_properties.last_modified_by = '' if blind else meta['AUTHOR']; doc.core_properties.comments = ''
+    if not blind:
+        p = doc.add_paragraph(); p.add_run(meta['AUTHOR']); r = p.add_run('*'); r.font.superscript = True
+        doc.add_paragraph(meta['AFFIL'])
+        p = doc.add_paragraph(); p.add_run('*Corresponding author: ').italic = True; p.add_run(f'{meta["AUTHOR"]}, e-mail: {meta["EMAIL"]}')
     p = doc.add_paragraph(); p.add_run('Article type: ').bold = True; p.add_run('Research Article')
-    if 'ACK' in meta:
+    if 'ACK' in meta and not blind:
         doc.add_heading('Acknowledgments', level=1); doc.add_paragraph(meta['ACK'])
     doc.add_page_break()
 
@@ -268,10 +273,10 @@ def h_inline(text, order):
     return s
 
 
-def online_resource(meta, blocks, order, out):
+def online_resource(meta, blocks, order, out, blind=False):
     o = [f'<!doctype html><html><head><meta charset="utf-8"><title>Online Resource 1</title><style>{CSS}</style></head><body>',
-         f'<h1>Online Resource 1</h1><div class="hdr"><b>{html.escape(meta["TITLE"])}</b><br><i>{JOURNAL}</i><br>{meta["AUTHOR"]}, '
-         f'{html.escape(meta["AFFIL"])}<br>Corresponding author: {meta["AUTHOR"]} ({meta["EMAIL"]})</div>']
+         f'<h1>Online Resource 1</h1><div class="hdr"><b>{html.escape(meta["TITLE"])}</b><br><i>{JOURNAL}</i>' + ('' if blind else f'<br>{meta["AUTHOR"]}, '
+         f'{html.escape(meta["AFFIL"])}<br>Corresponding author: {meta["AUTHOR"]} ({meta["EMAIL"]})') + '</div>']
     for b in blocks:
         if b[0] == 'h2': o.append(f'<h2>{html.escape(b[1])}</h2>')
         elif b[0] == 'p': o.append(f'<p>{h_inline(b[1], order)}</p>')
@@ -293,7 +298,7 @@ def online_resource(meta, blocks, order, out):
 def main():
     FIG.mkdir(exist_ok=True)
     for i, n in enumerate(['P2_overview', 'P2_model', 'P2_audit', 'P2_Fig2_roc', 'P2_Fig3_forest', 'P2_Fig6_matched_occlusion',
-                           'P2_Fig4_calibration_dca', 'P2_Fig5_km'], 1):
+                           'P2_Fig4_calibration_dca', 'P2_Fig5_km', 'P2_v2_candidates'], 1):
         shutil.copy(WORK / 'ms' / f'{n}.png', FIG / f'Fig{i}.png')
     meta, blocks = parse_manuscript()
     order = number_citations(blocks)

@@ -8,7 +8,7 @@ same public development and external cohorts.
 Endpoints: **distant metastasis (DM) within 2 years**, **locoregional recurrence (LR) within 2 years** and
 **overall survival (OS) at 4 years**.
 
-> **Status.** Manuscript prepared for *Radiological Physics and Technology* (Springer). All analyses are
+> **Status.** Manuscript in preparation for submission. All analyses are
 > exploratory (see [Analysis history](#analysis-history-and-how-to-read-the-results)).
 
 ---
@@ -22,7 +22,7 @@ Endpoints: **distant metastasis (DM) within 2 years**, **locoregional recurrence
 5. [The combined model](#the-combined-model)
 6. [Data and endpoints](#data-and-endpoints)
 7. [Methods in detail](#methods-in-detail)
-8. [External results](#external-results)
+8. [External results](#external-results), [additional candidate methods](#additional-candidate-methods-protocol-v2)
 9. [Repository structure](#repository-structure)
 10. [Installation](#installation)
 11. [Reproducing the study](#reproducing-the-study)
@@ -252,6 +252,26 @@ Holm-adjusted P values of the combined model:
 Equivalence (within ±0.05) with clinical + volume is shown only for clinical variables alone for LR, and for the
 combined model + volume for OS.
 
+## Additional candidate methods (protocol v2)
+
+Five further methods were compared under [`PROTOCOL_v2.md`](PROTOCOL_v2.md), committed before any of them was trained
+but after the first HN1 results were known. The final model of each endpoint was chosen on development data only and
+frozen (commit `4c7fb19`) before HN1 was scored once (commit `116ae47`). AUCs:
+
+| Candidate (+ clinical + volume) | DM: internal / HN1 | LR: internal / HN1 | OS: internal / HN1 |
+|---|---|---|---|
+| Clinical + volume | 0.69 / 0.88 | 0.70 / 0.70 | 0.67 / 0.70 |
+| Multi-task 3D CNN | 0.75 / 0.83 **(final)** | 0.72 / 0.72 **(final)** | 0.68 / 0.72 |
+| 3D ResNet-18 | 0.66 / 0.86 | 0.71 / 0.72 | 0.68 / 0.66 **(final)** |
+| Fine-tuned CT-FM | 0.69 / 0.87 | 0.68 / 0.77 | 0.68 / 0.69 |
+| Radiomics | 0.73 / 0.82 | 0.62 / 0.71 | 0.65 / 0.73 |
+| Radiomics, ComBat-harmonised | 0.69 / 0.82 | 0.56 / 0.68 | 0.65 / 0.68 |
+| **Final model vs clinical + volume, HN1 (95% CI; Holm P)** | −0.05 (−0.12 to +0.02; 0.263) | +0.02 (−0.02 to +0.06; 0.353) | −0.03 (−0.06 to −0.01; 0.005) |
+
+**Reading:** no final model improved on clinical + volume. DM and LR are inconclusive, and for OS the ResNet-18 made the
+prediction worse. The best HN1 candidate was never the one chosen in development, so single high HN1 values (for example
+fine-tuned CT-FM for LR) are descriptive only.
+
 ## Repository structure
 
 ```
@@ -264,8 +284,8 @@ weights/              trained networks (final epoch of 80): 45 whole-disease 3D 
 results/              every derived result table (CSV) and per-patient predictions (preds.tar.gz)
 figures/              figures; figures/method_paper/ holds the manuscript figures (P2_*.png)
 manuscript/           manuscript source (manuscript.txt), build scripts, Word/PDF, Online Resource 1, cover letter,
-                      submission-ready figures (figures/Fig1–Fig8.png)
-review_rounds/        Round_01–Round_11.pdf: internal peer-review rounds with responses
+                      submission-ready figures (figures/Fig1–Fig9.png)
+review_rounds/        Round_01–Round_11.pdf: internal peer-review rounds with responses; Round_12–13: self-review of protocol v2
 run_pipeline.sh       runs every step in order
 requirements.txt, environment.yml
 ```
@@ -321,6 +341,9 @@ python fig_diagrams.py        # Figs. 1 and 2
 | 20d | `round3_checks.py` … `round11_checks.py`, `round5_loco.py` | review checks: matched contrasts, seed/fold variance, baselines, time-dependent AUC, competing risk, leave-one-centre-out, node-positive subgroup, beyond-volume tests, DeLong, nodal-stage baselines, clinical variants, initial-vs-final protocol, equivalence, AUC count, nodal-mask swap, random-location erasure |
 | 20e | `acquisition_params.py` | scanner and slice-thickness table |
 | 20f | `fusion_figures.py`, `fig_architecture.py`, `fig_diagrams.py` | manuscript figures (`figures/method_paper/`) |
+| 21 | `v2_radiomics.py`, `v2_radmodel.py`, `v2_queue.py` (`v2_train.py`) | protocol v2: radiomics models; 171 network runs |
+| 22 | `v2_select.py`, then `v2_final_eval.py` | protocol v2: frozen selection on development data; HN1 test, run once |
+| 23 | `v2_figure.py`, `v2_check_text.py` | protocol v2: figure; check of every v2 number in the manuscript |
 | – | `figures.py`, `ms_figures.py`, `ms_figures2.py` | figures of the audit analyses (`figures/`) |
 
 ## Result files
@@ -341,7 +364,9 @@ python fig_diagrams.py        # Figs. 1 and 2
 | `r5_mdd.csv`, `rev_mdd.csv`, `r5_epv.csv`, `r8_delong.csv`, `r10_equivalence.csv`, `r10_auc_count.csv` | detectable differences, events per variable, DeLong intervals, equivalence tests, number of AUCs computed |
 | `results.csv`, `matrix2x2_*.csv`, `oof_edits.csv`, `extent_models.csv`, `geometry*.csv` | model families of the audit analyses, train × test matrix, held-out edits, geometry |
 | `patient_manifest.csv`, `label_mapping_summary.csv`, `acquisition.csv`, `table.csv` | per-patient manifest, structure names by centre, acquisition parameters, analysis table |
-| `preds.tar.gz` | per-patient predictions of every network run |
+| `preds.tar.gz` | per-patient predictions of every network run of the main analyses |
+| `v2_selection*`, `v2_hn1_frozen.csv`, `v2_final_*.csv` | protocol v2: selection, frozen HN1 predictions, HN1 results |
+| `v2_preds.tar.gz` | per-patient predictions of the 171 protocol v2 network runs (their weights were not stored) |
 
 **Trained weights.** `weights/m6_whole_ctx__{DM,LR,OS}__cv{1-5}__s{1-3}__bce__last.pt` are the 45 whole-disease 3D
 CNNs (`train.CNN3D(3)`). The `...__loco{1-4}__s{1-3}__...` files are the leave-one-centre-out networks. The
@@ -358,11 +383,11 @@ all-GTV slice) files are the ablation networks.
 | `build.py` | builds `Manuscript.docx/.pdf`, `Online_Resource_1.pdf` and the numbered figures |
 | `refs.py`, `tables_method.py`, `supp_method.py` | references, main tables, and supplementary tables and notes |
 | `Cover_Letter.pdf/.docx`, `Novel_Scientific_Points.txt` | submission documents |
-| `figures/Fig1–Fig8.png` | submission-ready figures |
+| `figures/Fig1–Fig9.png` | submission-ready figures |
 
 Rebuild with `cd manuscript && python build.py`. This needs LibreOffice for the PDF.
 
-`manuscript/latex/` holds a LaTeX version of the paper ("Does deep learning on planning CT improve outcome prediction in head and neck cancer?"), with three simple tables and eight figures, including a new figure of the planning CT with the primary and nodal GTVs next to the image the published network was given (`code/fig_ct_cases.py`):
+`manuscript/latex/` holds a LaTeX version of the paper ("Does deep learning on planning CT improve outcome prediction in head and neck cancer?"), with four tables and nine figures, including a new figure of the planning CT with the primary and nodal GTVs next to the image the published network was given (`code/fig_ct_cases.py`):
 
 | File | Content |
 |---|---|
@@ -377,7 +402,7 @@ Reporting follows **TRIPOD+AI** and **CLAIM 2024** (checklist in Online Resource
 
 ## Analysis history and how to read the results
 
-- No analysis was pre-registered. **HN1 results were reported from the first version of the study.** The fixed-epoch
+- No analysis was pre-registered; only the additional candidates followed a protocol fixed before training. **HN1 results were reported from the first version of the study.** The fixed-epoch
   protocol, the primary-only network, the six primary comparisons and all ablations were specified afterwards.
   Online Resource 1, Tables S17–S18 list when each analysis was added, with commits.
 - The change from best-validation-epoch selection with one seed to fixed 80 epochs with three seeds **lowered** the
@@ -396,7 +421,8 @@ Reporting follows **TRIPOD+AI** and **CLAIM 2024** (checklist in Online Resource
   stage, so our networks face a smaller version of the train–test difference we describe.
 - **Clinical data were incomplete or shifted.** HPV status was unknown in 34–95% of development patients by
   centre, and chemotherapy was more frequent in development than in HN1.
-- **One configuration only.** A single untuned 3D configuration was used, and CT-FM was not fine-tuned.
+- **One configuration per network.** No network was tuned, including the protocol v2 candidates; only the last stage
+  of CT-FM was fine-tuned.
 - **Structure-name assignment** of primary and nodal GTVs was not independently verified.
 - **No harmonisation.** Scanners and slice thickness differ between cohorts and were not harmonised beyond
   resampling.
@@ -410,7 +436,8 @@ Reporting follows **TRIPOD+AI** and **CLAIM 2024** (checklist in Online Resource
   released Mateus et al. repository.
 - **Acknowledgements:** thanks to the investigators who made Head-Neck-PET-CT and HN1 public through TCIA, the
   developers of CT-FM, and Mateus et al. for releasing their code, images and weights.
-- **AI use:** a large language model (Claude, Anthropic) helped write analysis code and draft text, and Gemini
+- **AI use:** a large language model (Claude, Anthropic) helped write analysis code and draft text, and
+  ran the protocol v2 scripts as an agent under a plan approved by the author. Gemini
   (Google) drafted the vector source of Fig. 2. All code, results and text were checked by the author.
 
 If you use this code, please cite the accompanying article (reference to be added on publication).

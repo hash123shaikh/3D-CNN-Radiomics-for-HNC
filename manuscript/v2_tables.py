@@ -12,7 +12,7 @@ def candidates(d=V2):
     """Main table: development AUC, HN1 AUC and the primary comparison (final model of each endpoint only)."""
     D = pd.read_csv(d / 'selection_dev.csv').set_index(['task', 'candidate']); P = pd.read_csv(d / 'final_primary.csv').set_index('task')
     S = pd.read_csv(d / 'final_secondary.csv').set_index(['task', 'model'])
-    rows = [['Endpoint', 'Model', 'Development AUC', 'HN1 AUC (95% CI)', 'Difference vs clinical + volume (95% CI)', 'P (Holm)']]
+    rows = [['Endpoint', 'Model', 'Internal AUC', 'External AUC (95% CI)', 'Difference vs clinical + volume (95% CI)', 'P (Holm)']]
     for t in TASK:
         for i, c in enumerate(NAME):
             s, p = S.loc[(t, c)], P.loc[t]; f = p.final == c

@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import pandas as pd
 from tables_method import ORDER, NAME
+import v2_tables as V2T
 
 W = Path(__file__).resolve().parents[1] / 'work'
 f2 = lambda x: f'{x:.2f}'; f3 = lambda x: f'{x:.3f}'
@@ -201,7 +202,8 @@ def history_table():
                  ('8 (ae713d1)', 'Per-patient manifest; DeLong intervals'),
                  ('9 (0a5d8f6)', 'N category and nodal-contour baselines; N category with volume plus each network; clinical baseline without chemotherapy and with known HPV status; stand-alone intervals for the rebuilt-slice AUCs'),
                  ('10 (bbe2105)', 'Initial against final HN1 AUCs; equivalence intervals against a margin of 0.05; count of AUC values computed'),
-                 ('11 (tagged v1.0-revision)', 'Nodal-mask swap within and across N categories; random-location erasure control for the published network')]:
+                 ('11 (tagged v1.0-revision)', 'Nodal-mask swap within and across N categories; random-location erasure control for the published network'),
+                 ('Additional candidates (protocol a1f0f56, selection 4c7fb19, HN1 results 116ae47)', 'Five candidate methods with a selection rule and one comparison per endpoint, all fixed before their training but after the HN1 results above were known')]:
         rows.append([c, a])
     return rows
 
@@ -223,7 +225,7 @@ def settings_table():
             ['CT-FM', 'project-lighter/ct_fm_feature_extractor (SegResNet encoder), frozen; 160³ crop at 1 mm; HU −1,024 to 2,048 scaled to [0, 1]; global average of last feature map (512); PCA to 8 components fitted on training patients'],
             ['Clinical variables', 'Age; sex; T1–T4; N0–N3; HPV positive / negative / unknown; oropharynx; larynx; concurrent chemotherapy (16 coded variables)'],
             ['Fusion', 'Standardisation; L2 logistic regression; C ∈ {0.01, 0.03, 0.1, 0.3, 1, 3, 10} by inner stratified 5-fold CV (AUC)'],
-            ['Evaluation', 'Internal: 5-fold CV over the development cohort (original folds); external: HN1, once; bootstrap 4,000 resamples'],
+            ['Evaluation', 'Internal: 5-fold CV over the development cohort (original folds); external: HN1; bootstrap 4,000 resamples'],
             ['Software', 'Python 3.10; PyTorch 2.3.1 (CUDA 11.8); MONAI 1.3.2; scikit-learn 1.5.1; lifelines 0.29.0; NumPy 1.26.4; SciPy 1.13.1'],
             ['Code', 'https://github.com/hash123shaikh/3D-CNN-Radiomics-for-HNC (fusion_model.py, train.py, fm_features.py, fusion_figures.py, fig_architecture.py)']]
 
@@ -272,7 +274,7 @@ TRIPOD = [
     ('8b', 'Qualifications of outcome assessors', 'n/a', 'Outcomes from the clinical records of the collections'),
     ('8c', 'Blinding of outcome assessment', 'Partly', 'Recorded independently of this study'),
     ('9a', 'Choice of initial predictors', 'Yes', 'Introduction; Clinical variables and fusion'),
-    ('9b', 'Definition of predictors', 'Yes', 'Methods; Table S4'),
+    ('9b', 'Definition of predictors', 'Yes', 'Methods; Tables S4 and S20'),
     ('9c', 'Qualifications of predictor assessors', 'Partly', 'GTVs by the treating centres; experience not documented'),
     ('10', 'Sample size', 'Yes', 'Fixed by the public collections; events in Data and endpoints and Table 1'),
     ('11', 'Missing data', 'Partly', 'Four patients without processable images excluded; HPV unknown as a category'),
@@ -291,7 +293,7 @@ TRIPOD = [
     ('17', 'Ethical approval', 'Yes', 'Statements and Declarations (ethics approval)'),
     ('18a', 'Funding', 'Yes', 'Funding'),
     ('18b', 'Conflicts of interest', 'Yes', 'Competing interests'),
-    ('18c', 'Protocol', 'No', 'No protocol prepared'),
+    ('18c', 'Protocol', 'Partly', 'Additional candidate methods only (PROTOCOL_v2.md in the code repository, committed before training); none for the earlier analyses'),
     ('18d', 'Registration', 'No', 'Not registered'),
     ('18e', 'Data sharing', 'Yes', 'Data availability'),
     ('18f', 'Code sharing', 'Yes', 'Code availability'),
@@ -302,7 +304,7 @@ TRIPOD = [
     ('20c', 'Comparison of development and evaluation data', 'Yes', 'Table 1'),
     ('21', 'Participants and events in each analysis', 'Yes', 'Data and endpoints; Table S1'),
     ('22', 'Full model specification', 'Yes', 'Methods; Table S4; code repository with trained weights'),
-    ('23a', 'Performance with confidence intervals', 'Yes', 'Table 2; Figs. 2–5; Tables S1, S2, S6–S9, S11 and S12'),
+    ('23a', 'Performance with confidence intervals', 'Yes', 'Tables 2 and 3; Figs. 4–6 and 9; Tables S1, S2, S6–S9, S11 and S12'),
     ('23b', 'Heterogeneity in performance across clusters', 'Partly', 'Development versus external cohort; within-centre leave-one-centre-out AUCs (Table S14)'),
     ('24', 'Model updating results', 'n/a', 'No updating performed'),
     ('Discussion', None),
@@ -340,13 +342,13 @@ CLAIM = [
     ('21', 'Intended sample size', 'Partly', 'Fixed by the collections'),
     ('22', 'Detailed description of the model', 'Yes', 'Figs. 1 and 2; Methods; Table S4'),
     ('23', 'Software libraries, frameworks and packages', 'Yes', 'Evaluation (software); Table S4'),
-    ('24', 'Initialisation of model parameters', 'Partly', 'Random initialisation (seeds 1–3); CT-FM pre-trained and frozen'),
+    ('24', 'Initialisation of model parameters', 'Partly', 'Random initialisation (seeds 1–3); CT-FM pre-trained, frozen in the main analysis and with its last stage fine-tuned as an additional candidate'),
     ('25', 'Details of the training approach', 'Yes', '3D CNN (training)'),
-    ('26', 'Method of selecting the final model', 'Yes', 'Fixed final epoch (no selection); inner CV for fusion'),
+    ('26', 'Method of selecting the final model', 'Yes', 'Fixed final epoch (no selection); inner CV for fusion; additional candidates selected by development AUC (Additional candidate methods)'),
     ('27', 'Ensembling techniques', 'Yes', 'Averaging of five fold models'),
     ('28', 'Metrics of model performance', 'Yes', 'Evaluation'),
     ('29', 'Statistical measures of significance and uncertainty', 'Yes', 'Evaluation (bootstrap)'),
-    ('30', 'Robustness or sensitivity analysis', 'Partly', 'Comparators and matched-input analysis; no hyperparameter sensitivity'),
+    ('30', 'Robustness or sensitivity analysis', 'Partly', 'Comparators, matched-input analysis and additional candidate methods; no hyperparameter sensitivity'),
     ('31', 'Methods for explainability or interpretability', 'Yes', 'Occlusion (Fig. 6b)'),
     ('32', 'Evaluation on internal data', 'Yes', 'Internal validation; Table 2'),
     ('33', 'Testing on external data', 'Yes', 'HN1'),
@@ -354,15 +356,15 @@ CLAIM = [
     ('Results', None),
     ('35', 'Numbers of patients included and excluded', 'Yes', 'Data and endpoints; Table 1; Table S10'),
     ('36', 'Characteristics of cases in each partition', 'Yes', 'Table 1'),
-    ('37', 'Performance metrics with statistical uncertainty', 'Yes', 'Table 2; Figs. 2–6; Tables S1–S3, S6–S9, S11 and S12'),
+    ('37', 'Performance metrics with statistical uncertainty', 'Yes', 'Tables 2 and 3; Figs. 4–6 and 9; Tables S1, S2, S6–S9, S11 and S12'),
     ('38', 'Estimates of diagnostic performance', 'Partly', 'Risk groups (Fig. 8); no sensitivity or specificity at a threshold'),
     ('39', 'Failure analysis of incorrectly classified cases', 'Partly', 'Occlusion; calibration shift'),
     ('Discussion', None),
     ('40', 'Study limitations', 'Yes', 'Discussion, last paragraph'),
     ('41', 'Implications for practice', 'Yes', 'Discussion, paragraph 3; Conclusion'),
     ('Other information', None),
-    ('42', 'Protocol or additional technical details', 'Yes', 'Online Resource 1'),
-    ('43', 'Availability of software, model and data', 'Yes', 'Data, code and trained 3D CNN weights public'),
+    ('42', 'Protocol or additional technical details', 'Yes', 'Online Resource 1; PROTOCOL_v2.md in the code repository (additional candidates)'),
+    ('43', 'Availability of software, model and data', 'Yes', 'Data, code and trained weights of the main networks public; weights of the additional candidates not stored'),
     ('44', 'Sources of funding and role of funders', 'Yes', 'Funding (none)'),
 ]
 
@@ -411,10 +413,16 @@ def blocks(order):
          'Equivalence: the 90% paired bootstrap interval (4,000 resamples) lies within ±0.05 (two one-sided tests at the 5% level). "Not inferior": the lower limit exceeds −0.05. Models without a neural network did not change between versions.'),
         ('table', 'Table S19', 'Nodal-mask swap and random-location erasure (HN1, exploratory). The 15 networks per endpoint were re-scored with each patient\'s nodal mask replaced by that of another HN1 patient, keeping the patient\'s own CT and primary mask; the published network was re-scored with an area-matched compact blob erased at a random position in the primary tumour.', r11_table(),
          'Swaps and blobs repeated 20 times; AUC averaged over repetitions, with the paired difference bootstrapped (4,000 resamples) on repetition-averaged scores. The blob control could be applied only where the primary tumour was larger than the erased nodal tumour (36 of 59 patients; 2 of 5 events); elsewhere the image was left unchanged, as for the area-matched control of Table S6. Swapped masks are out of register with the CT.'),
+        ('table', 'Table S20', 'Settings of the additional candidate methods, fixed in the protocol before training.', V2T.settings(),
+         'Every candidate was combined with the clinical variables and log whole-disease volume. The three networks used the five folds and three seeds of the main CNN; the final epoch was kept.'),
+        ('table', 'Table S21', "Additional candidate methods in HN1: Harrell's C-index (all 137 patients, censored patients kept), calibration and Brier score. Asterisks mark the final model of each endpoint.", V2T.secondary(),
+         'Descriptive. Events / n refer to the binary analyses (calibration and Brier score). Calibration intercept and slope as in Table S1 (ideal 0 and 1).'),
+        ('table', 'Table S22', 'Additional candidate methods: leave-one-centre-out AUC in each held-out development centre (for information only; not used for selection).', V2T.loco(),
+         'One seed per network. For the networks the image score alone was evaluated, and for the radiomic models the full model with clinical variables and volume, so the two groups are not directly comparable. Some centres have very few events.'),
         ('h2', 'Note S1: Reporting guidelines'),
         ('p', f'The study was reported following TRIPOD+AI (Collins et al., 2024) and CLAIM 2024 (Tejani et al., 2024). Of the TRIPOD+AI items, {ct["Yes"]} were reported, '
               f'{ct["Partly"]} partly reported, {ct["No"]} not reported and {ct["n/a"]} not applicable; of the CLAIM 2024 items, {cc["Yes"]}, {cc["Partly"]}, {cc["No"]} and {cc["n/a"]}. '
-              'Items not met concern mainly imaging protocol details, contour variability, the absence of a protocol or registration, and fairness.'),
+              'Items not met concern mainly imaging protocol details, contour variability, the absence of registration and of a protocol for the main analyses, and fairness.'),
         ('h2', 'Note S2: Additional robustness analyses'),
         ('p', 'In the time-to-event sensitivity analysis (Table S8), the penalised Cox models gave HN1 C-indices of 0.82, 0.74 and 0.69 for the clinical variables with volume and 0.81, 0.73 and 0.67 for the combined inputs for distant metastasis, locoregional recurrence and overall survival. The CNN alone gave 0.78, 0.59 and 0.69, lower than the clinical model with volume for locoregional recurrence (difference −0.15, −0.27 to −0.02). Time-dependent AUCs at the horizon with inverse probability of censoring weighting differed from the binary AUCs by at most 0.01 (Table S12); this is expected, because the weighting re-uses the same patients and assumes censoring independent of risk, so it is not an independent check. That assumption does not hold for distant metastasis in HN1: all 28 patients excluded from that analysis had died before two years (median 12 months), and they were more often node-positive (79% against 51%). Counting patients who died without the event as known non-cases (a competing-risk definition) lowered the distant metastasis AUCs by 0.02 to 0.06 for all main models (published network 0.88, clinical model with volume 0.83, three-dimensional CNN 0.73, masks-only network 0.82, combined model 0.76) and changed the locoregional recurrence AUCs by at most 0.03 (Table S14), without changing their order.'),
         ('p', "In cross-validation over the development cohort, the combined model reached AUCs of 0.75 for distant metastasis, 0.69 for locoregional recurrence and 0.66 for overall survival, and the clinical model with volume 0.69, 0.70 and 0.67 (Table 2). Because the networks were trained for a fixed number of epochs without selection on the held-out fold, these out-of-fold estimates are not biased by model selection. Training variability was large for distant metastasis: the external AUC of the three-dimensional CNN ranged from 0.65 to 0.87 between the three seeds (each a five-fold ensemble) and from 0.70 to 0.86 between the five folds (each a three-seed ensemble), against 0.57 to 0.62 and 0.57 to 0.63 for locoregional recurrence and 0.69 to 0.71 and 0.63 to 0.76 for overall survival (Table S9). Bootstrap intervals that resample both the HN1 patients and the training seeds within each fold were therefore computed for the CNNs (Table S14): for distant metastasis the three-dimensional CNN gave 0.57 to 0.94 instead of 0.63 to 0.93, and none of the ablation contrasts other than nodal against primary-only input (0.17, 0.02 to 0.38) excluded zero. With 27 to 44 development events, the fusion models had about one to two events per candidate predictor; L2 regularisation limits overfitting but does not remove it. In an exploratory leave-one-centre-out analysis of the development cohort, in which each Canadian centre was held out in turn and discrimination was measured within the held-out centres, the three-dimensional CNN reached AUCs of 0.71 (0.59 to 0.81), 0.71 and 0.60, the masks-only network 0.66, 0.51 and 0.62, and the clinical model with volume 0.71, 0.71 and 0.71 for distant metastasis, locoregional recurrence and overall survival (Table S14). For distant metastasis, whole-disease volume alone reached 0.77 (0.67 to 0.85) in this analysis, but nodal volume alone only 0.47 (0.39 to 0.57), against 0.88 for nodal volume in HN1. Networks trained without one centre still reached 0.83 (three-dimensional CNN) and 0.86 (masks only) for distant metastasis in HN1. Nodal volume and the masks-only network therefore discriminated distant metastasis in HN1, where nodal contours tracked nodal stage, but not across development centres, whose nodal contouring differed. Holding nodal stage fixed, among the 55 node-positive HN1 patients with seven distant metastases, the three-dimensional CNN reached 0.72 (0.53 to 0.90), the masks-only network 0.77, the clinical model with volume 0.74 and the published network 0.83. The published network, given its released images with nodal tumour, therefore discriminated beyond nodal stage; this does not conflict with the audit, which concerns whether those images match the network's training input, not whether they carry prognostic information. Added to a logistic model of log whole-disease volume, the CT-FM components changed the external AUC by 0.03 (−0.02 to 0.10), −0.05 and −0.01 and the three-dimensional CNN score by 0.02 (−0.03 to 0.07), 0.03 and 0.02 for the three endpoints. The CT-FM components separated HN1 from the development cohort with a cross-validated AUC of 0.82 (log volume 0.59), so they carry acquisition or cohort information in addition to tumour size. In the development cohort, the 18 patients excluded from the distant metastasis analysis were older (median 73 against 63 years) and less often node-positive (61% against 82%) than those included (Table S14). The clinical model discriminated distant metastasis better in HN1 (0.83) than in cross-validation (0.68). HN1 has more advanced nodal disease and only seven distant metastases, whose confidence interval (0.73 to 0.92) is wide; the difference is therefore compatible with case mix and chance and does not indicate leakage, as the HN1 data were not used in fitting."),

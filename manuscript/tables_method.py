@@ -54,4 +54,5 @@ def results():
 
 
 def make(key):
-    return {'COHORT': cohort_table, 'RESULTS': results}[key]()
+    import v2_tables
+    return {'COHORT': cohort_table, 'RESULTS': results, 'V2': v2_tables.candidates}[key]()
